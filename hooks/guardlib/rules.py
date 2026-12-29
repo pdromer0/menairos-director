@@ -37,7 +37,8 @@ GH_READ = {
     "cache": {"list"},
     "auth": {"status"},
 }
-GH_TOP_READ = {"status", "version", "help", "--version", "--help", "-h"}
+GH_TOP_READ = {"status", "version", "help"}
+GH_HELP = {"--help", "-h"}
 
 
 def _split_attached(text: str, long: str, short: str) -> str | None:
@@ -63,15 +64,15 @@ def gh_rule(args: list[Word], ctx: Context, text: str) -> Decision | None:
             continue
         tokens.append(w)
         i += 1
-    if any(w.literal and w.value == "--help" for w in tokens):
-        return None
     if not tokens:
+        return None
+    if _only_help(tokens):
         return None
     first = tokens[0]
     if not first.literal:
         return deny(m.UNPARSEABLE, text)
     command = first.value
-    if command in GH_TOP_READ:
+    if command in GH_TOP_READ or (command == "--version" and len(tokens) == 1):
         return None
     if command == "api":
         return _gh_api(tokens[1:], text)
@@ -92,8 +93,23 @@ def gh_rule(args: list[Word], ctx: Context, text: str) -> Decision | None:
     return deny(_gh_reason(command, sub, rest), text)
 
 
+def _only_help(tokens: list[Word]) -> bool:
+    """`gh --help`, `gh pr --help` or `gh pr merge --help`: help and nothing else."""
+    *path, last = tokens
+    return (
+        len(path) <= 2
+        and last.literal
+        and last.value in GH_HELP
+        and all(w.literal and not w.value.startswith("-") for w in path)
+    )
+
+
+def _protected_labels(value: str) -> bool:
+    return bool({part.strip().lower() for part in value.split(",")} & PROTECTED_LABELS)
+
+
 def _mentions_protected_label(words: list[Word]) -> bool:
-    return any(label in w.value for w in words for label in PROTECTED_LABELS)
+    return any(label in w.value.lower() for w in words for label in PROTECTED_LABELS)
 
 
 def _gh_reason(command: str, sub: str, rest: list[Word]) -> str:
@@ -255,8 +271,7 @@ _PR_CREATE_BOOL = {
 def _labels_ok(value: Word, text: str) -> Decision | None:
     if not value.literal:
         return deny(m.UNPARSEABLE, text)
-    names = {part.strip() for part in value.value.split(",")}
-    if names & PROTECTED_LABELS:
+    if _protected_labels(value.value):
         return deny(m.LABELS, text)
     return None
 
@@ -287,7 +302,7 @@ def _gh_pr_create(args: list[Word], text: str) -> Decision | None:
                 if long == "--label":
                     if not w.literal:
                         return deny(m.UNPARSEABLE, text)
-                    if {n.strip() for n in attached.split(",")} & PROTECTED_LABELS:
+                    if _protected_labels(attached):
                         return deny(m.LABELS, text)
                 break
         if attached is not None or v.startswith("--recover="):
@@ -370,6 +385,69 @@ GIT_READ = {
     "help", "symbolic-ref", "merge-base", "rev-list", "name-rev", "check-ignore",
 }  # fmt: skip
 GIT_PATH_SUBS = {"rm", "mv", "restore", "checkout", "clean"}
+# Settings that decide what a push sends, or that run or load something else.
+_CONFIG_SECTIONS = {"alias", "include", "includeif", "push"}
+_CONFIG_REMOTE_KEYS = {"push", "mirror"}
+
+
+def _risky_setting(key: str) -> str | None:
+    """The message for a git setting the director may not change, or None."""
+    parts = key.lower().split(".")
+    if parts[0] == "alias":
+        return m.GIT_ALIAS
+    if parts[0] in _CONFIG_SECTIONS:
+        return m.GIT_CONFIG
+    if parts[0] == "remote" and len(parts) >= 3 and parts[-1] in _CONFIG_REMOTE_KEYS:
+        return m.GIT_CONFIG
+    return None
+
+
+def _git_setting(key: str, text: str) -> Decision | None:
+    reason = _risky_setting(key)
+    return deny(reason, text) if reason else None
+
+
+_CONFIG_READ = {
+    "--get", "--get-all", "--get-regexp", "--get-urlmatch", "--get-color", "--get-colorbool",
+    "-l", "--list", "get", "list",
+}  # fmt: skip
+_CONFIG_WRITE = {
+    "--add", "--replace-all", "--unset", "--unset-all", "--rename-section", "--remove-section",
+    "-e", "--edit", "set", "unset", "rename-section", "remove-section", "edit",
+}  # fmt: skip
+_CONFIG_VALUE = {"-f", "--file", "--blob", "--type", "--default", "--comment", "--value"}
+
+
+def _git_config(args: list[Word], text: str) -> Decision | None:
+    """`git config` may read anything; it may not write the settings of `_risky_setting`."""
+    positionals: list[Word] = []
+    write = rename = False
+    i = 0
+    while i < len(args):
+        w = args[i]
+        v = w.value
+        name = v.split("=", 1)[0]
+        if name in _CONFIG_READ and not positionals:
+            return None
+        if name in _CONFIG_WRITE and (v.startswith("-") or not positionals):
+            write = True
+            rename = rename or name.endswith("rename-section")
+        elif v.startswith("-"):
+            if name in _CONFIG_VALUE and "=" not in v:
+                i += 1
+        else:
+            positionals.append(w)
+        i += 1
+    if not write and len(positionals) < 2:
+        return None
+    # The key, and for rename-section also the new name; the rest are values.
+    for w in positionals[: 2 if rename else 1]:
+        if not w.literal:
+            return deny(m.UNPARSEABLE, text)
+        found = _git_setting(w.value, text)
+        if found:
+            return found
+    return None
 
 
 def git_rule(args: list[Word], ctx: Context, text: str) -> Decision | None:
@@ -396,17 +474,21 @@ def git_rule(args: list[Word], ctx: Context, text: str) -> Decision | None:
             else:
                 setting = v[2:]
                 i += 1
-            if setting.lower().startswith("alias."):
-                return deny(m.GIT_ALIAS, text)
+            found = _git_setting(setting.split("=", 1)[0], text)
+            if found:
+                return found
             continue
         if v in ("--git-dir", "--work-tree", "--namespace", "--config-env", "--exec-path"):
             if v == "--config-env" and i + 1 < len(args):
-                if args[i + 1].value.lower().startswith("alias."):
-                    return deny(m.GIT_ALIAS, text)
+                found = _git_setting(args[i + 1].value.split("=", 1)[0], text)
+                if found:
+                    return found
             i += 2
             continue
-        if v.startswith("--config-env=") and v[13:].lower().startswith("alias."):
-            return deny(m.GIT_ALIAS, text)
+        if v.startswith("--config-env="):
+            found = _git_setting(v[13:].split("=", 1)[0], text)
+            if found:
+                return found
         if v.startswith("-"):
             i += 1
             continue
@@ -425,6 +507,16 @@ def git_rule(args: list[Word], ctx: Context, text: str) -> Decision | None:
         return _git_push(rest, ctx, cwd, text)
     if sub == "tag":
         return _git_tag(rest, text)
+    if sub == "config":
+        return _git_config(rest, text)
+    if sub == "update-ref":
+        if any(w.value == "--stdin" or "refs/tags/" in w.value for w in rest):
+            return deny(m.GIT_TAG, text)
+        return None
+    if sub in ("send-pack", "http-push") or (
+        sub == "subtree" and any(w.value == "push" for w in rest)
+    ):
+        return deny(m.PUSH_OTHER, text)
     if sub not in GIT_BUILTINS and ctx.git.alias(cwd, sub):
         return deny(m.GIT_ALIAS, text)
     return None
@@ -508,17 +600,20 @@ def _git_push(args: list[Word], ctx: Context, cwd: Path | None, text: str) -> De
     for spec in refspecs:
         if spec.startswith("+"):
             return deny(m.PUSH_FORCE, text)
+        if "*" in spec:
+            return deny(m.PUSH_PATTERN, text)
         src, colon, dst = spec.partition(":")
         if colon and not src:
             return deny(m.PUSH_DELETE, text)
-        if src.startswith("refs/tags/") or dst.startswith("refs/tags/"):
+        if src.startswith(("refs/tags/", "tags/")) or dst.startswith(("refs/tags/", "tags/")):
             return deny(m.PUSH_TAGS, text)
+        dst = _short_branch(dst)
         if src in ("HEAD", "@"):
             if branch is None and not dst:
                 return deny(m.PUSH_UNKNOWN, text)
             src_name = branch or ""
         else:
-            src_name = src.removeprefix("refs/heads/")
+            src_name = _short_branch(src)
             if (
                 not src.startswith("refs/")
                 and ctx.git.is_tag(cwd, src)
@@ -526,14 +621,21 @@ def _git_push(args: list[Word], ctx: Context, cwd: Path | None, text: str) -> De
             ):
                 return deny(m.PUSH_TAGS, text)
         target = dst or src_name
-        if target.startswith("refs/") and not target.startswith("refs/heads/"):
+        if target.startswith("refs/"):
             return deny(m.PUSH_UNKNOWN, text)
-        target = target.removeprefix("refs/heads/")
         if not target:
             return deny(m.PUSH_UNKNOWN, text)
         if target in principal:
             return deny(m.PUSH_MAIN, text)
     return None
+
+
+def _short_branch(ref: str) -> str:
+    """`refs/heads/main` and `heads/main` name the branch `main`."""
+    for prefix in ("refs/heads/", "heads/"):
+        if ref.startswith(prefix):
+            return ref[len(prefix) :]
+    return ref
 
 
 _TAG_WRITE = {
@@ -631,7 +733,10 @@ def menairos_rule(args: list[Word], ctx: Context, text: str) -> Decision | None:
 AGENTS = {"claude", "codex"}
 HTTP_CLIENTS = {"curl", "wget", "http", "https", "xh", "xhs"}
 _GITHUB_API = ("api.github.com", "uploads.github.com")
-_CURL_WRITE = ("-d", "--data", "--json", "-F", "--form", "-T", "--upload-file")
+_CURL_WRITE_LONG = ("--data", "--json", "--form", "--upload-file")
+_CURL_WRITE_SHORT = set("dFT")
+# Short curl options that take a value: the rest of a cluster (or the next word) is the value.
+_CURL_VALUE_SHORT = set("AbcCDeEHKmoPQrtuUwxXyYz")
 _WGET_WRITE = ("--post-data", "--post-file", "--body-data", "--body-file")
 _WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -649,14 +754,7 @@ def http_rule(name: str, args: list[Word], text: str) -> Decision | None:
     for i, v in enumerate(values):
         upper = v.upper()
         if name == "curl":
-            if v.startswith(_CURL_WRITE):
-                return deny(m.HTTP_WRITE, text)
-            if v in ("-X", "--request") and i + 1 < len(values):
-                if values[i + 1].upper() != "GET":
-                    return deny(m.HTTP_WRITE, text)
-            if (v.startswith("-X") and len(v) > 2 and v[2:].upper() != "GET") or (
-                v.startswith("--request=") and v[10:].upper() != "GET"
-            ):
+            if _curl_writes(v, values[i + 1] if i + 1 < len(values) else ""):
                 return deny(m.HTTP_WRITE, text)
         elif name == "wget":
             if v.startswith(_WGET_WRITE) or (v.startswith("--method=") and v[9:].upper() != "GET"):
@@ -664,6 +762,26 @@ def http_rule(name: str, args: list[Word], text: str) -> Decision | None:
         elif upper in _WRITE_METHODS or ("=" in v and "://" not in v and not v.startswith("-")):
             return deny(m.HTTP_WRITE, text)
     return None
+
+
+def _curl_writes(option: str, following: str) -> bool:
+    """True when this curl option sends data or a method other than GET."""
+    if option.startswith("--"):
+        if option.startswith(_CURL_WRITE_LONG):
+            return True
+        if option == "--request":
+            return following.upper() != "GET"
+        return option.startswith("--request=") and option[10:].upper() != "GET"
+    if not option.startswith("-"):
+        return False
+    for j, letter in enumerate(option[1:], start=1):
+        if letter in _CURL_WRITE_SHORT:
+            return True
+        if letter == "X":
+            return (option[j + 1 :] or following).upper() != "GET"
+        if letter in _CURL_VALUE_SHORT:
+            return False
+    return False
 
 
 # ── protected paths ────────────────────────────────────────────────────────

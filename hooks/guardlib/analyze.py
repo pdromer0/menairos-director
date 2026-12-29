@@ -15,7 +15,7 @@ from .unwrap import SHELLS, is_assignment, program_name, unwrap
 
 MAX_DEPTH = 8
 _STRIP = {"!", "{", "}", "if", "then", "else", "elif", "fi", "while", "until", "do", "done"}
-_SKIP = {"for", "select", "function"}
+_SKIP = {"for", "select"}
 _HIDDEN_DANGEROUS = {"gh", "git", "menairos", "eval", "env", "sudo", "doas", "xargs"} | (
     rules.AGENTS | SHELLS
 )
@@ -69,11 +69,7 @@ def _analyze_words(
     words: list[Word], state: _State, command: Command, depth: int
 ) -> Decision | None:
     text = command.text
-    words = list(words)
-    while words and is_assignment(words[0]):
-        words.pop(0)
-    while words and words[0].literal and words[0].value in _STRIP:
-        words.pop(0)
+    words = _strip_syntax(list(words))
     if not words:
         return None
     head = words[0]
@@ -110,6 +106,26 @@ def _analyze_words(
             return None
         head = words[0]
     return deny(m.UNPARSEABLE, text)
+
+
+def _strip_syntax(words: list[Word]) -> list[Word]:
+    """Drop assignments and shell keywords before the command that actually runs.
+
+    `function f { gh ...; }` and `coproc NAME { gh ...; }` keep the body; `coproc gh ...`
+    keeps the command.
+    """
+    while words:
+        head = words[0]
+        if is_assignment(head) or (head.literal and head.value in _STRIP):
+            words = words[1:]
+        elif head.literal and head.value == "function" and len(words) >= 2:
+            words = words[2:]
+        elif head.literal and head.value == "coproc":
+            named = len(words) >= 3 and words[2].literal and words[2].value == "{"
+            words = words[2:] if named else words[1:]
+        else:
+            break
+    return words
 
 
 def _apply_rules(name: str, args: list[Word], ctx: Context, text: str) -> Decision | None:

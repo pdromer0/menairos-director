@@ -1,8 +1,8 @@
 # Límites
 
 Un hook `PreToolUse` del plugin revisa cada orden de Bash (también las encadenadas, con tuberías,
-con `env` delante o dentro de `bash -c`), cada edición de fichero y las herramientas MCP de
-GitHub. Es una barrera contra descuidos, no una frontera de seguridad.
+con `env` delante o dentro de `bash -c`, `trap`, funciones, `script -c` o `tmux`), cada edición de
+fichero y las herramientas MCP de GitHub. Es una barrera contra descuidos, no una frontera de seguridad.
 
 ## Lo que puedes
 
@@ -22,7 +22,9 @@ GitHub. Es una barrera contra descuidos, no una frontera de seguridad.
 Fusionar; aprobar PR; poner o quitar `aprobado-pedro` y `necesita-pedro`; comentar en issues o
 PR (también para responder a un escalado); quitar la pausa; cerrar hitos; etiquetas de git y
 Releases; secretos, variables, rulesets y ajustes del repo; `gh api` que no sea GET; push a la
-principal, forzado o que borre; cualquier otra orden de `gh`; las órdenes de `menairos` que
+principal, forzado, que borre, con comodines o por otra vía que `git push`; cambiar la
+configuración de git que decide qué sube un push (alias, `include`, `push.*`, `remote.*.push`);
+cualquier otra orden de `gh`; las órdenes de `menairos` que
 escriben en GitHub o en el entorno (`--aplicar`, `entorno` sin `--comprobar`, `sincronizar`,
 `cierre --aprobar`); lanzar otro agente (`claude`, `codex`); y tocar el plugin del director o los
 ajustes de Claude Code. Lo que no se puede analizar, tampoco pasa.

@@ -144,6 +144,14 @@ def unwrap(name: str, args: list[Word], ctx: Context, text: str) -> Inner | None
     if name == "eval":
         joined = _join(args, text)
         return joined if isinstance(joined, Inner) else Inner("script", script=joined)
+    if name == "trap":
+        return _trap(args, text)
+    if name in ("source", "."):
+        return _source(args, text)
+    if name == "script":
+        return _script(args, text)
+    if name == "tmux":
+        return _tmux(args, text)
     if re.fullmatch(r"python3?(\.\d+)?", name):
         return _python(args)
     return None
@@ -323,6 +331,137 @@ def _shell(args: list[Word], text: str) -> Inner:
         # Without a script the shell reads commands from its input: we cannot see them.
         return _stop(deny(m.UNPARSEABLE, text))
     return _stop()
+
+
+def _trap(args: list[Word], text: str) -> Inner:
+    """`trap 'commands' SIGNAL...`: the commands run later, in this shell."""
+    words = args[1:] if args and args[0].value == "--" else args
+    if not words or words[0].value in ("-l", "-p"):
+        return _stop()
+    if not words[0].literal:
+        return _stop(deny(m.UNPARSEABLE, text))
+    return Inner("script", script=words[0].value)
+
+
+_STDIN_FILES = re.compile(r"/dev/(stdin|fd/\d+)|/proc/[^/]+/fd/\d+")
+
+
+def _source(args: list[Word], text: str) -> Inner:
+    """`source FILE` runs a file: fine for a file on disk, not for generated input."""
+    words = args[1:] if args and args[0].value == "--" else args
+    if not words:
+        return _stop()
+    target = words[0]
+    if any(kind == "sub" for kind, _ in target.parts) or _STDIN_FILES.fullmatch(target.value):
+        return _stop(deny(m.UNPARSEABLE, text))
+    return _stop()
+
+
+_SCRIPT_VALUES = set("EIOBTmo")
+_SCRIPT_VALUES_LONG = {"--echo", "--log-in", "--log-out", "--log-io", "--log-timing",
+                       "--logging-format", "--output-limit"}  # fmt: skip
+
+
+def _script(args: list[Word], text: str) -> Inner:
+    """util-linux `script`: runs `-c COMMAND`, or else a shell that reads its input."""
+    i = 0
+    while i < len(args):
+        w = args[i]
+        v = w.value
+        following = args[i + 1] if i + 1 < len(args) else None
+        if not w.literal:
+            return _stop(deny(m.UNPARSEABLE, text))
+        if v in ("-V", "--version", "-h", "--help"):
+            return _stop()
+        command: Word | None = None
+        if v == "--command":
+            command = following
+        elif v.startswith("--command="):
+            command = Word()
+            command.add("lit", v[len("--command=") :])
+        elif v.startswith("--"):
+            i += 2 if v.split("=", 1)[0] in _SCRIPT_VALUES_LONG and "=" not in v else 1
+            continue
+        elif v.startswith("-") and len(v) > 1:
+            for j, letter in enumerate(v[1:], start=1):
+                if letter == "c":
+                    rest = v[j + 1 :]
+                    if rest:
+                        command = Word()
+                        command.add("lit", rest)
+                    else:
+                        command = following
+                    break
+                if letter in _SCRIPT_VALUES:
+                    if not v[j + 1 :]:
+                        i += 1
+                    break
+            if command is None:
+                i += 1
+                continue
+        else:
+            i += 1
+            continue
+        if command is None or not command.literal:
+            return _stop(deny(m.UNPARSEABLE, text))
+        return Inner("script", script=command.value)
+    return _stop(deny(m.UNPARSEABLE, text))
+
+
+_TMUX_SAFE = {
+    "ls", "list-sessions", "list-windows", "lsw", "list-panes", "lsp", "list-clients", "lsc",
+    "list-buffers", "lsb", "list-commands", "lscm", "list-keys", "lsk", "capture-pane",
+    "capturep", "has-session", "has", "kill-session", "kill-server", "kill-window", "killw",
+    "kill-pane", "killp", "display-message", "display", "show-options", "show",
+    "show-environment", "showenv", "show-buffer", "showb", "info", "server-info",
+    "attach-session", "attach", "a", "at", "detach-client", "detach", "select-window",
+    "selectw", "select-pane", "selectp", "rename-session", "rename", "rename-window", "renamew",
+    "resize-pane", "resizep", "wait-for", "wait", "start-server", "start",
+}  # fmt: skip
+_TMUX_LAUNCH = {
+    "new-session", "new", "new-window", "neww", "split-window", "splitw", "respawn-pane",
+    "respawnp", "respawn-window", "respawnw", "run-shell", "run", "display-popup", "popup",
+}  # fmt: skip
+
+
+def _tmux(args: list[Word], text: str) -> Inner:
+    """tmux runs shell commands given as one word or as several: both forms are analysed.
+
+    The options of each tmux command differ, so every word that is not an option is read
+    as a script, and every run of words up to the end as a command. Commands that type
+    into a shell or read a file of tmux commands are denied.
+    """
+    if any(not w.literal for w in args):
+        return _stop(deny(m.UNPARSEABLE, text))
+    scripts: list[str] = []
+    i = 0
+    while i < len(args) and args[i].value.startswith("-"):
+        v = args[i].value
+        if v in ("-c", "-L", "-S", "-f", "-T"):
+            if v == "-c" and i + 1 < len(args):
+                scripts.append(args[i + 1].value)
+            i += 2
+            continue
+        if v.startswith("-c") and len(v) > 2:
+            scripts.append(v[2:])
+        i += 1
+    segment: list[Word] = []
+    for w in [*args[i:], None]:
+        if w is not None and w.value != ";":
+            if w.value.endswith(";"):
+                return _stop(deny(m.UNPARSEABLE, text))
+            segment.append(w)
+            continue
+        if segment:
+            name = segment[0].value
+            if name in _TMUX_LAUNCH:
+                rest = [x.value for x in segment[1:] if not x.value.startswith("-")]
+                scripts.extend(rest)
+                scripts.extend(shlex.join(rest[k:]) for k in range(len(rest)))
+            elif name not in _TMUX_SAFE:
+                return _stop(deny(m.UNPARSEABLE, text))
+        segment = []
+    return Inner("script", script="\n".join(scripts)) if scripts else _stop()
 
 
 def program_name(word: Word) -> str:

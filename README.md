@@ -49,8 +49,8 @@ El detalle está en `skills/director/SKILL.md` y sus referencias.
 El hook (`hooks/guard.py`, solo con la biblioteca estándar) revisa cada orden de Bash y de
 Monitor, cada edición de fichero y las herramientas MCP de GitHub. En `gh` solo pasa una lista de
 órdenes permitidas; lo que no se puede analizar, se deniega. Mira también las órdenes
-encadenadas, con tuberías, con `env` u otros envoltorios delante, dentro de `bash -c` o `eval`, y
-las sustituciones `$(...)`.
+encadenadas, con tuberías, con `env` u otros envoltorios delante, dentro de `bash -c`, `eval`,
+`trap`, funciones, `coproc`, `script -c` o `tmux`, y las sustituciones `$(...)`.
 
 - **Puede:** leer; commits, y push a ramas que no sean la principal; abrir PR; lanzar
   `orquestador.yml` y `repaso.yml`; `menairos spec aprobar` y `spec publicar` con tu OK (Claude
@@ -58,7 +58,8 @@ las sustituciones `$(...)`.
 - **No puede:** fusionar; aprobar PR; tocar `aprobado-pedro` o `necesita-pedro`; comentar en
   issues (tampoco para responder a un escalado); quitar la pausa; cerrar hitos; etiquetas de git y
   Releases; secretos, variables, rulesets y ajustes del repo; `gh api` que no sea GET; push a la
-  principal o forzado; las órdenes de `menairos` que escriben en GitHub; lanzar otro agente; ni
+  principal, forzado, con comodines o por otra vía que `git push`; cambiar la configuración de git
+  que decide qué sube un push (alias, `include`, `push.*`, `remote.*.push`); las órdenes de `menairos` que escriben en GitHub; lanzar otro agente; ni
   editar el propio plugin o los ajustes de Claude Code.
 - **Al denegar**, te dice qué orden tienes que lanzar tú.
 
