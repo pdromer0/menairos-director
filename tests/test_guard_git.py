@@ -87,8 +87,8 @@ def test_git_alias_is_denied(tmp_path: Path) -> None:
 
 
 EXCLUDE = (
-    "grep -qxF '/.director/' .git/info/exclude 2>/dev/null"
-    " || echo '/.director/' >> .git/info/exclude"
+    "mkdir -p .git/info && { grep -qxF '/.director/' .git/info/exclude"
+    " || echo '/.director/' >> .git/info/exclude; }"
 )
 
 
@@ -102,6 +102,8 @@ def test_state_worktree_end_to_end(tmp_path: Path) -> None:
 
     # Create it.
     allowed_run(EXCLUDE, project)
+    allowed_run(EXCLUDE, project)  # idempotent
+    assert sh("cat .git/info/exclude", project).count("/.director/") == 1
     allowed_run("git worktree add -q --orphan -b director .director", project)
     allowed_run("mkdir -p .director/docs/director", project)
     sh(
