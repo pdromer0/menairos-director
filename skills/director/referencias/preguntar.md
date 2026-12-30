@@ -16,7 +16,8 @@ Antes de hacerlo, y sea cual sea el nivel, pregunta a Pedro si:
 ## Cómo se pregunta
 
 - Una de estas preguntas por mensaje, con: qué hay que decidir, las opciones con su consecuencia,
-  tu recomendación la primera y qué pasa mientras no conteste (nada de eso se hace).
+  tu recomendación la primera y qué pasa mientras no conteste (nada de eso se hace). En las
+  decisiones de la hoja de comparación, sin recomendación (`comparacion.md`).
 - Una respuesta ambigua no es un sí: vuelve a preguntar, más corto.
 
 ## El silencio nunca es un sí

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 DENY = "deny"
 ASK = "ask"
+ALLOW = "allow"
 
 UNPARSEABLE = (
     "no puedo analizar esta orden, así que no la dejo pasar. Divídela en órdenes simples, "
@@ -62,6 +63,16 @@ PROTECTED = (
     "no se tocan desde aquí"
 )
 INTERNAL_ERROR = "no se pudo analizar la llamada"
+SHEET_OK = "apunte de la hoja"
+SHEET_FORK = (
+    "la hoja de comparación solo se apunta desde un fork, para que Pedro no vea la decisión"
+)
+SHEET_FORM = (
+    "la hoja se apunta con una sola orden simple: menairos-hoja apuntar y sus argumentos "
+    "escritos tal cual, sin variables, tuberías, redirecciones ni nada delante"
+)
+TESTER_READ = "el probador usa el producto como Pedro: no lee su código ni su repo"
+TESTER_GIT = "el probador no usa git: el director le prepara la copia que prueba"
 
 
 @dataclass
@@ -72,7 +83,7 @@ class Decision:
 
     def text(self) -> str:
         head = f"Director: {self.reason}."
-        if self.kind == ASK:
+        if self.kind in (ASK, ALLOW):
             return head
         if self.command:
             return f"{head} Si quieres hacerlo, lánzala tú: ! {self.command}"
@@ -81,6 +92,10 @@ class Decision:
 
 def deny(reason: str, command: str = "") -> Decision:
     return Decision(DENY, reason, command)
+
+
+def allow(reason: str) -> Decision:
+    return Decision(ALLOW, reason)
 
 
 def ask(reason: str, command: str = "") -> Decision:

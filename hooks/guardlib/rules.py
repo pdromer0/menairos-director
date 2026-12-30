@@ -451,6 +451,8 @@ def _git_config(args: list[Word], text: str) -> Decision | None:
 
 
 def git_rule(args: list[Word], ctx: Context, text: str) -> Decision | None:
+    if ctx.is_tester:
+        return deny(m.TESTER_GIT)
     cwd = ctx.cwd
     i = 0
     while i < len(args):
@@ -852,7 +854,45 @@ def redirect_rule(op: str, target: Word | None, ctx: Context, text: str) -> Deci
     return None
 
 
+# Programs that would show the tester the code of the product.
+TESTER_READERS = (
+    READ_ONLY
+    - {"echo", "printf", "pwd", "true", "false", "type", "which", "test", "[", "[["}
+    - {"source", "."}
+) | {"sed", "awk", "find", "vi", "vim", "view", "nano", "emacs", "code"}
+TESTER_WORKTREES = (".cache", "menairos-director", "pruebas")
+
+
+def _tester_roots(ctx: Context) -> list[Path]:
+    roots = []
+    project = ctx.env.get("CLAUDE_PROJECT_DIR")
+    if project:
+        roots.append(Path(project))
+    home = ctx.env.get("HOME")
+    if home:
+        roots.append(Path(home).joinpath(*TESTER_WORKTREES))
+    return roots
+
+
+def tester_rule(name: str, args: list[Word], ctx: Context, text: str) -> Decision | None:
+    """The tester may run the product, but not read it: no reader inside the project."""
+    if name not in TESTER_READERS:
+        return None
+    paths = [_path_of(w, ctx) for w in _candidates(args)] or [ctx.cwd]
+    roots = _tester_roots(ctx)
+    for path in paths:
+        if path is None:
+            return deny(m.TESTER_READ)
+        if any(path == root or root in path.parents for root in roots):
+            return deny(m.TESTER_READ)
+    return None
+
+
 def path_rule(name: str, args: list[Word], ctx: Context, text: str) -> Decision | None:
+    if ctx.is_tester:
+        found = tester_rule(name, args, ctx, text)
+        if found is not None:
+            return found
     values = [w.value for w in args]
     if name == "sed":
         in_place = any(

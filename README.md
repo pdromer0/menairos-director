@@ -19,8 +19,13 @@ claude --plugin-dir ~/proyectos/menairos-director
 
 Dentro, escribe `/menairos-director:director` (o di «sigamos»: la skill también se carga sola).
 
-Requisitos: los de Menairos (CLI y plugin v3.2.1 instalados, `gh` con sesión abierta) y `uv` con
-Python 3.14, que ejecuta el hook y el vigilante.
+Requisitos: los de Menairos (CLI y plugin v3.2.1 instalados, `gh` con sesión abierta), `uv` con
+Python 3.14, que ejecuta el hook, el vigilante y la hoja, y para el probador `npx` y el Chromium
+de Playwright, una vez (unos 200 MB, en `~/.cache/ms-playwright`; no hace falta Chrome):
+
+```bash
+npx -y @playwright/mcp@0.0.88 install-browser chromium --no-shell
+```
 
 ## Qué hace
 
@@ -34,6 +39,17 @@ Python 3.14, que ejecuta el hook y el vigilante.
   silencio nunca es un sí.
 - **Avisa** de las decisiones importantes en el momento (qué, por qué, hasta cuándo se puede
   cambiar) y de las menores en un resumen por tarea.
+- **Probador:** un subagente que usa el producto como tú, sin ver su código (el hook no le deja
+  leerlo), en un navegador de móvil y otro de ordenador que solo abren `localhost`. Prueba rápida
+  tras cada tarea visible, de romper en las críticas, y de usuario y de romper en la última tarea
+  de cada hito, «Prueba del director», que es manual y no deja que el hito se cierre solo.
+  Clasifica por impacto: lo alto se corrige ya con un test, lo medio en una corrección al final y
+  lo bajo va a una lista que eliges tú. Sin bucles: como mucho dos rondas.
+- **Hoja de comparación (ensayo):** en unas 10 decisiones importantes, el director apunta la suya
+  antes de preguntarte, en un fork y sin que la veas; tú ves solo una huella. Después se revela y
+  se compara. Vive en `~/.local/share/menairos-director/comparacion/`, fuera de los repos, y
+  nota cualquier cambio. `menairos-hoja resumen` da la coincidencia, las graves equivocadas y las
+  preguntas que sobraban; `menairos-hoja apagar` la apaga.
 - **Estado en el repo del proyecto**, no en la conversación: la rama huérfana `director`, en el
   worktree `.director/` (excluido en `.git/info/exclude`), con `docs/director/` (acuerdo, niveles,
   decisiones y siguiente paso). Al abrirse, la skill lo lee y continúa.
@@ -95,13 +111,15 @@ encadenadas, con tuberías, con `env` u otros envoltorios delante, dentro de `ba
 
 - **Puede:** leer; commits, y push a ramas que no sean la principal; abrir PR; lanzar
   `orquestador.yml` y `repaso.yml`; `menairos spec aprobar` y `spec publicar` con tu OK (Claude
-  Code te pide confirmarlo); poner `MENAIROS_PAUSA` a 1.
+  Code te pide confirmarlo); poner `MENAIROS_PAUSA` a 1; `menairos-hoja apuntar`, solo desde un
+  fork, como orden simple y sin diálogo (un diálogo enseñaría la decisión).
 - **No puede:** fusionar; aprobar PR; tocar `aprobado-pedro` o `necesita-pedro`; comentar en
   issues (tampoco para responder a un escalado); quitar la pausa; cerrar hitos; etiquetas de git y
   Releases; secretos, variables, rulesets y ajustes del repo; `gh api` que no sea GET; push a la
   principal, forzado, con comodines o por otra vía que `git push`; cambiar la configuración de git
   que decide qué sube un push (alias, `include`, `push.*`, `remote.*.push`); las órdenes de `menairos` que escriben en GitHub; lanzar otro agente; ni
   editar el propio plugin o los ajustes de Claude Code.
+- **El probador**, además, no puede leer el proyecto ni su copia de pruebas, ni usar git.
 - **Al denegar**, te dice qué orden tienes que lanzar tú.
 
 **Es una barrera contra descuidos, no una frontera de seguridad.** No ve lo que hacen los scripts

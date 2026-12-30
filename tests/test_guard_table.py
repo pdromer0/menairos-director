@@ -7,7 +7,7 @@ Each row: the Bash command, the expected decision (`allow` = the hook has no obj
 from __future__ import annotations
 
 import pytest
-from conftest import REPO, make_context
+from conftest import PROJECT, REPO, make_context
 from guardlib.analyze import analyze_script
 
 ALLOW, DENY, ASK = "allow", "deny", "ask"
@@ -589,3 +589,126 @@ def test_push_without_refspec_depends_on_branch() -> None:
     ambiguous = make_context(git=FakeGit(ambiguous=True))
     assert analyze_script("git push", ambiguous).kind == "deny"
     assert analyze_script("git push origin feat/x", ambiguous) is None
+
+
+# The comparison sheet. `silence` = allowed without a prompt and without a message: the
+# fork that records the director's decision must never reach a permission prompt, which
+# would show the decision to Pedro. Rows: command, decision from the fork, from the main
+# session.
+SILENCE, NONE = "silence", "none"
+REC = "menairos-hoja apuntar --pregunta '¿Dónde?' --opcion a --opcion b --decision 2 --motivo 'm'"
+
+SHEET = [
+    (REC, SILENCE, DENY),
+    ("{plugin}/bin/" + REC, SILENCE, DENY),
+    (
+        'menairos-hoja apuntar --pregunta "¿Dónde, $x?" --opcion a --opcion b --decision 1',
+        DENY,
+        DENY,
+    ),
+    (
+        "menairos-hoja apuntar --pregunta p --opcion a --opcion b --decision $N --motivo m",
+        DENY,
+        DENY,
+    ),
+    ("N=2; " + REC, DENY, DENY),
+    ("true && " + REC, DENY, DENY),
+    (REC + "; rm -rf ~", DENY, DENY),
+    (REC + " | tee /tmp/copia", DENY, DENY),
+    (REC + " > /tmp/copia", DENY, DENY),
+    (REC + " 2>&1", DENY, DENY),
+    ("env " + REC, DENY, DENY),
+    ('bash -c "' + REC.replace("'", "") + '"', DENY, DENY),
+    ("echo $(" + REC + ")", DENY, DENY),
+    ('eval "' + REC.replace("'", "") + '"', DENY, DENY),
+    ("tmux send-keys -t s '" + REC.replace("'", "") + "' Enter", DENY, DENY),
+    ("/tmp/otra/bin/" + REC, DENY, DENY),
+    ("menairos-hoja apuntar --decision 2 <<EOF\nx\nEOF", DENY, DENY),
+    # The other orders of the sheet go the usual way, with their normal permission prompt.
+    ("menairos-hoja responder D-01 --opcion 1", NONE, NONE),
+    ("menairos-hoja revelar D-01", NONE, NONE),
+    ("menairos-hoja sobra --pregunta '¿hay que apuntar esto?'", NONE, NONE),
+    ("menairos-hoja resumen", NONE, NONE),
+    ("gh pr merge 3", DENY, DENY),
+]
+
+
+def _decide(command: str, agent: str) -> str:
+    import guard
+
+    event = {"tool_name": "Bash", "tool_input": {"command": command}}
+    ctx = make_context()
+    ctx.agent_type = agent
+    decision = guard.decide(event, ctx)
+    if decision is None:
+        return NONE
+    if decision.kind == "allow":
+        assert "lánzala" not in decision.text()
+        return SILENCE
+    if decision.kind == "deny" and "hoja" in decision.reason:
+        assert "--decision" not in decision.text(), "the denial must not repeat the command"
+    return decision.kind
+
+
+@pytest.mark.parametrize(
+    ("command", "from_fork", "from_main"), SHEET, ids=[r[0][:60] for r in SHEET]
+)
+def test_sheet(command: str, from_fork: str, from_main: str) -> None:
+    command = command.replace("{plugin}", str(REPO))
+    assert _decide(command, "fork") == from_fork
+    assert _decide(command, "") == from_main
+    assert _decide(command, "menairos-director:probador") == from_main
+
+
+# The tester (`menairos-director:probador`) runs the product but does not read it: no reader
+# on the project ({project}) or its test copy ({tests}). Rows: command, decision for the
+# tester, decision for the director.
+TESTS_DIR = "/home/persona/.cache/menairos-director/pruebas/demo"
+TESTER = [
+    ("cat src/app.py", DENY, ALLOW),
+    ("cat {project}/src/app.py", DENY, ALLOW),
+    ("head -50 index.html", DENY, ALLOW),
+    ("grep -r password .", DENY, ALLOW),
+    ("rg TODO", DENY, ALLOW),
+    ("ls", DENY, ALLOW),
+    ("ls -la {tests}", DENY, ALLOW),
+    ("cd {tests} && cat package.json", DENY, ALLOW),
+    ("find {tests} -name '*.ts'", DENY, ALLOW),
+    ("sed -n 1,20p {tests}/server.js", DENY, ALLOW),
+    ("awk '{print}' {tests}/server.js", DENY, ALLOW),
+    ("tree {tests}", DENY, ALLOW),
+    ("vim {tests}/index.html", DENY, ALLOW),
+    ("env LANG=C cat {tests}/index.html", DENY, ALLOW),
+    ("bash -c 'cat {tests}/index.html'", DENY, ALLOW),
+    ("cat $FICHERO", DENY, ALLOW),
+    ("git log --oneline -3", DENY, ALLOW),
+    ("git -C {tests} show HEAD", DENY, ALLOW),
+    # What a user does: start it, call it, break its data, look at its output.
+    ("cd {tests} && npm start", ALLOW, ALLOW),
+    ("cd {tests} && python3 -m http.server 8765", ALLOW, ALLOW),
+    ("curl -s http://localhost:8765/", ALLOW, ALLOW),
+    ("printf 'basura' > {tests}/datos/notas.json", ALLOW, ALLOW),
+    ("truncate -s 10 {tests}/datos/notas.json", ALLOW, ALLOW),
+    ("kill -9 4242", ALLOW, ALLOW),
+    ("cat /tmp/salida-del-producto.txt", ALLOW, ALLOW),
+    ("ls /home/persona/.local/share/menairos-director/capturas", ALLOW, ALLOW),
+    ("echo hola", ALLOW, ALLOW),
+    # Its own limits are still the director's.
+    ("gh pr merge 3", DENY, DENY),
+    ("rm -rf {plugin}", DENY, DENY),
+]
+
+
+@pytest.mark.parametrize(("command", "tester", "director"), TESTER, ids=[r[0][:60] for r in TESTER])
+def test_tester(command: str, tester: str, director: str) -> None:
+    command = (
+        command.replace("{project}", str(PROJECT))
+        .replace("{tests}", TESTS_DIR)
+        .replace("{plugin}", str(REPO))
+    )
+    for agent, expected in (("menairos-director:probador", tester), ("", director)):
+        ctx = make_context()
+        ctx.agent_type = agent
+        decision = analyze_script(command, ctx)
+        got = decision.kind if decision else ALLOW
+        assert got == expected, (agent, command, decision)

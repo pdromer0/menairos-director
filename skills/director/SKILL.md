@@ -62,3 +62,5 @@ Léelas cuando toque, no antes. Todas en `${CLAUDE_PLUGIN_ROOT}/skills/director/
 | `menairos.md` | Para lanzar Menairos: qué haces tú, qué va en otra sesión, los escalados |
 | `limites.md` | Cuando el hook deniega algo o Pedro pregunta qué puedes hacer |
 | `seguimiento.md` | Con el hito publicado: el vigilante, las esperas, el presupuesto y los avisos al móvil |
+| `probador.md` | Tras cada tarea con algo visible, en las críticas y en la «Prueba del director»: probar el producto sin ver su código |
+| `comparacion.md` | Durante el ensayo: al abrirte y antes de cada decisión importante |

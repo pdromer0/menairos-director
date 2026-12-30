@@ -74,6 +74,14 @@ class Context:
     env: dict[str, str] = field(default_factory=dict)
     permission_mode: str = "default"
     git: GitProbe = field(default_factory=GitProbe)
+    agent_type: str = ""
 
     def with_cwd(self, cwd: Path | None) -> Context:
-        return Context(cwd, self.plugin_root, self.env, self.permission_mode, self.git)
+        return Context(
+            cwd, self.plugin_root, self.env, self.permission_mode, self.git, self.agent_type
+        )
+
+    @property
+    def is_tester(self) -> bool:
+        """True for a call made by the plugin's tester subagent (`menairos-director:probador`)."""
+        return self.agent_type == "probador" or self.agent_type.endswith(":probador")

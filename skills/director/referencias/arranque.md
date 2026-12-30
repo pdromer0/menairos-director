@@ -27,12 +27,13 @@ Corto (quince líneas como mucho) y con este formato:
 **Niveles propuestos:** especificación X · stack Y · construcción Z, con el motivo si no son los habituales.
 ```
 
-- **Tamaño:** cuenta las tareas como las cortaría Menairos, una tarea por PR. Si sale grande,
-  propón partirlo en dos hitos.
+- **Tamaño:** cuenta las tareas como las cortaría Menairos, una tarea por PR, más la última,
+  «Prueba del director» (`probador.md`). Si sale grande, propón partirlo en dos hitos.
 - **Límite de sesiones:** por tarea, una de implementar, una de revisión y, de media, una de
-  corrección; más dos para el cierre. Es decir, `3 × tareas + 2`, redondeado hacia arriba. Queda
-  escrito en el acuerdo y en `seguimiento.json`; lo vigila el vigilante (`seguimiento.md`), que
-  avisa al 80 % y al 100 % sumando tus sesiones.
+  corrección; más dos para el cierre. Es decir, `3 × tareas + 2`, redondeado hacia arriba, sin
+  contar la «Prueba del director», que no gasta sesión. Queda escrito en el acuerdo y en
+  `seguimiento.json`; lo vigila el vigilante (`seguimiento.md`), que avisa al 80 % y al 100 %
+  sumando tus sesiones.
 - **Niveles:** los habituales son especificación medio, stack medio y construcción alto. Detalle
   en `niveles.md`.
 

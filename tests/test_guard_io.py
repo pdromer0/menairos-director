@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -21,6 +22,8 @@ def run(payload: str) -> tuple[dict | None, subprocess.CompletedProcess[str]]:
         text=True,
         check=False,
         timeout=20,
+        # As in a session opened in the event's folder, also when pytest runs inside one.
+        env={k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"},
     )
     out = done.stdout.strip()
     return (json.loads(out) if out else None), done
@@ -107,3 +110,26 @@ def test_deny_holds_in_every_mode(tmp_path: Path) -> None:
     for mode in ("default", "acceptEdits", "auto", "plan", "dontAsk", "bypassPermissions"):
         result, _ = run(event("Bash", {"command": "gh pr merge 1"}, tmp_path, mode))
         assert decision_of(result) == "deny", mode
+
+
+def test_sheet_record_from_a_fork_leaves_no_trace(tmp_path: Path) -> None:
+    record = "menairos-hoja apuntar --pregunta p --opcion a --opcion b --decision 2 --motivo m"
+    payload = json.loads(event("Bash", {"command": record}, tmp_path))
+    result, done = run(json.dumps({**payload, "agent_type": "fork"}))
+    assert done.returncode == 0, done.stderr
+    assert result is not None
+    assert result["hookSpecificOutput"]["permissionDecision"] == "allow"
+    assert "systemMessage" not in result
+    assert "--decision" not in json.dumps(result)
+    from_main, _ = run(event("Bash", {"command": record}, tmp_path))
+    assert decision_of(from_main) == "deny"
+    assert "--decision" not in json.dumps(from_main)
+
+
+def test_tester_comes_from_the_event(tmp_path: Path) -> None:
+    (tmp_path / "app.py").write_text("print('hola')\n")
+    payload = json.loads(event("Bash", {"command": "cat app.py"}, tmp_path))
+    tester, _ = run(json.dumps({**payload, "agent_type": "menairos-director:probador"}))
+    assert decision_of(tester) == "deny"
+    director, _ = run(json.dumps(payload))
+    assert decision_of(director) == "allow"

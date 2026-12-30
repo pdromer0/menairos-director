@@ -1,0 +1,4 @@
+#!/bin/sh
+# Hoja de comparación del director: lanza comparison/sheet.py con Python 3.14.
+here=$(cd "$(dirname "$0")/.." && pwd)
+exec uv run --no-project --python 3.14 --quiet "$here/comparison/sheet.py" "$@"

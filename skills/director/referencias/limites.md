@@ -14,6 +14,8 @@ fichero y las herramientas MCP de GitHub. Es una barrera contra descuidos, no un
 - `menairos spec publicar` y `menairos spec aprobar`, con el OK de Pedro: Claude Code le pide
   confirmarlo (en los modos sin diálogo, se deniegan).
 - Poner `MENAIROS_PAUSA` a 1.
+- `menairos-hoja apuntar`, solo desde un fork y sin diálogo (`comparacion.md`); las demás órdenes
+  de la hoja, con el diálogo normal.
 - Las órdenes de `menairos` que leen o trabajan en local, y todas las que usan `/crear-spec` y
   `/validar-spec`.
 
@@ -28,6 +30,9 @@ cualquier otra orden de `gh`; las órdenes de `menairos` que
 escriben en GitHub o en el entorno (`--aplicar`, `entorno` sin `--comprobar`, `sincronizar`,
 `cierre --aprobar`); lanzar otro agente (`claude`, `codex`); y tocar el plugin del director o los
 ajustes de Claude Code. Lo que no se puede analizar, tampoco pasa.
+
+El probador (`probador.md`) tiene además los suyos: no lee el proyecto ni su copia de pruebas, ni
+usa git.
 
 Por eso `/preparar-entorno`, `/implementar`, `/sincronizar` y `/cerrar-hito` van en otra sesión
 normal (`menairos.md`).

@@ -20,6 +20,8 @@ cambiar a mitad. `preguntar.md` manda sobre cualquier nivel.
   `pedro`, díselo a Pedro y ponlo solo con su OK.
 - **Cambiar a mitad:** cuando Pedro lo pide, vale desde ese momento. Anótalo en `niveles.md` (una
   fila con su fecha en «Desde») y en `decisiones.md`. Lo ya hecho no se rehace, salvo que lo pida.
+- **Ensayo:** con la hoja de comparación encendida, sus decisiones se preguntan sea cual sea el
+  nivel (`comparacion.md`).
 - **Tú puedes proponer bajar un nivel** (por ejemplo, si el alto te lleva a preguntar a cada
   paso). Subirlo, nunca por tu cuenta.
 
