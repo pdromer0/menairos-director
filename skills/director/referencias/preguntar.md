@@ -10,8 +10,8 @@ Antes de hacerlo, y sea cual sea el nivel, pregunta a Pedro si:
    tamaño o el límite de sesiones del hito.
 4. **Hay dos opciones que dan productos claramente distintos:** lo que el usuario vería o podría
    hacer cambia según cuál se elija.
-5. **Lleva dos intentos sin avanzar** en lo mismo, o **se agota la cuota** (la de Max o la del día
-   de Menairos).
+5. **Lleva dos intentos sin avanzar** en lo mismo, o **se agota la cuota** (la de Max, la del día
+   de Menairos o el límite de sesiones del hito, `seguimiento.md`).
 
 ## Cómo se pregunta
 

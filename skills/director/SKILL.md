@@ -16,12 +16,23 @@ versión de prueba: no cambias Menairos, solo lo usas.
    hay que abrir la sesión allí.
 2. Busca el estado como dice «Recuperar» en
    `${CLAUDE_PLUGIN_ROOT}/skills/director/referencias/estado.md`.
-3. **Con estado:** lee los cuatro ficheros de `.director/docs/director/` y cuenta en cinco líneas
+3. **Con estado:** lee los ficheros de `.director/docs/director/` y cuenta en cinco líneas
    como mucho el acuerdo, los niveles vigentes, las últimas decisiones y el siguiente paso.
    Comprueba lo que dice el estado contra el proyecto (`menairos spec estado`, `git log`); si no
    cuadran, dilo y pregunta. Después, propón seguir por el siguiente paso.
 4. **Sin estado:** es un proyecto nuevo. Sigue
    `${CLAUDE_PLUGIN_ROOT}/skills/director/referencias/arranque.md`.
+5. **El vigilante**, si el hito está publicado y existe `seguimiento.json`
+   (`${CLAUDE_PLUGIN_ROOT}/skills/director/referencias/seguimiento.md`):
+   - la primera orden, en primer plano: cuenta lo ocurrido mientras la sesión estaba cerrada;
+   - la segunda, con Bash en segundo plano (`run_in_background`): el bucle;
+   - la tercera da el presupuesto y tu parte del gasto, sin red.
+
+   ```bash
+   uv run --no-project --python 3.14 --quiet ${CLAUDE_PLUGIN_ROOT}/vigilante/vigilante.py --una-vez
+   uv run --no-project --python 3.14 --quiet ${CLAUDE_PLUGIN_ROOT}/vigilante/vigilante.py
+   uv run --no-project --python 3.14 --quiet ${CLAUDE_PLUGIN_ROOT}/vigilante/vigilante.py --resumen
+   ```
 
 ## Siempre
 
@@ -33,6 +44,8 @@ versión de prueba: no cambias Menairos, solo lo usas.
   su commit, en el momento.
 - **Límites.** Un hook frena lo que no te toca. Si deniega una orden, no la reformules para
   esquivarlo: dale a Pedro el motivo y la orden tal cual, para que la lance él.
+- **El vigilante, siempre armado.** Cuando termina, atiende lo que diga y vuelve a lanzarlo en
+  segundo plano antes de acabar el turno (`seguimiento.md`).
 - En español y corto. Las órdenes que tenga que lanzar Pedro, en un bloque de código.
 
 ## Referencias
@@ -48,3 +61,4 @@ Léelas cuando toque, no antes. Todas en `${CLAUDE_PLUGIN_ROOT}/skills/director/
 | `estado.md` | Al abrirte y cada vez que algo cambia: el estado en `.director/` |
 | `menairos.md` | Para lanzar Menairos: qué haces tú, qué va en otra sesión, los escalados |
 | `limites.md` | Cuando el hook deniega algo o Pedro pregunta qué puedes hacer |
+| `seguimiento.md` | Con el hito publicado: el vigilante, las esperas, el presupuesto y los avisos al móvil |

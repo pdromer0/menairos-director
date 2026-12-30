@@ -53,6 +53,32 @@ def test_hook_uses_only_the_standard_library() -> None:
                 assert top in sys.stdlib_module_names or top == "guardlib", (path, name)
 
 
+def test_the_watcher_uses_only_the_standard_library() -> None:
+    files = list((REPO / "vigilante").rglob("*.py"))
+    assert len(files) > 5
+    for path in files:
+        tree = ast.parse(path.read_text())
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                names = [node.module or ""]
+            else:
+                continue
+            for name in names:
+                top = name.split(".")[0]
+                assert top in sys.stdlib_module_names or top == "vigil", (path, name)
+
+
+def test_the_watcher_only_calls_gh_api_from_one_place() -> None:
+    for path in (REPO / "vigilante").rglob("*.py"):
+        text = path.read_text()
+        if path.name == "gh.py":
+            continue
+        assert '"gh"' not in text, path
+        assert "subprocess" not in text or path.name in ("cli.py", "state.py"), path
+
+
 def _frontmatter(text: str) -> dict[str, str]:
     match = re.match(r"---\n(.*?)\n---\n", text, re.S)
     assert match, "SKILL.md sin frontmatter"
@@ -91,6 +117,14 @@ def _bash_lines(text: str) -> list[str]:
             if line and not line.startswith("#"):
                 lines.append(line)
     return lines
+
+
+def test_the_orders_of_the_skill_pass_the_hook_once_substituted() -> None:
+    text = (SKILL / "SKILL.md").read_text().replace("${CLAUDE_PLUGIN_ROOT}", str(REPO))
+    lines = _bash_lines(text)
+    assert any("vigilante.py" in line for line in lines)
+    for line in lines:
+        assert analyze_script(line, make_context()) is None, line
 
 
 def test_every_order_in_the_references_passes_the_hook() -> None:

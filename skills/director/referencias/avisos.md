@@ -24,6 +24,11 @@ Nombres, orden interno, detalles sin efecto visible. No se avisan una a una: van
 terminar cada tarea (o cada fase de la especificación), «Decisiones menores de T-03: …», y en
 `decisiones.md` como `menor`.
 
+## Al móvil
+
+Lo que le toca a Pedro o una parada, al momento con `PushNotification`; lo demás, en el resumen
+del día. Detalle en `seguimiento.md`.
+
 ## Lo que no es un aviso
 
 Lo de `preguntar.md` se pregunta antes de hacerlo. Un aviso nunca sustituye a una pregunta.

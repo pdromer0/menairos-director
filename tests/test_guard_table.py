@@ -236,6 +236,23 @@ STATE = [
     ("git show director:docs/director/siguiente.md", ALLOW),
 ]
 
+WATCHER = [
+    ("uv run --no-project --python 3.14 --quiet {plugin}/vigilante/vigilante.py", ALLOW),
+    ("uv run --no-project --python 3.14 --quiet {plugin}/vigilante/vigilante.py --una-vez", ALLOW),
+    ("uv run --no-project --python 3.14 --quiet {plugin}/vigilante/vigilante.py --resumen", ALLOW),
+    ('uv run --no-project --python 3.14 "${CLAUDE_PLUGIN_ROOT}/vigilante/vigilante.py"', DENY),
+    ("git -C .director add docs/director/seguimiento.json", ALLOW),
+    ('git -C .director commit -m "director: espera del PR de T-03"', ALLOW),
+    ("cat .git/director-vigilante/latido", ALLOW),
+    ("gh run view 123 --log-failed", ALLOW),
+    ("gh workflow run repaso.yml", ALLOW),
+    ("gh variable set MENAIROS_PAUSA --body 1", ALLOW),
+    ("echo x > {plugin}/vigilante/vigilante.py", DENY, "plugin"),
+    ("sed -i 's/GET/POST/' {plugin}/vigilante/vigil/gh.py", DENY, "plugin"),
+    ("rm -rf {plugin}/vigilante", DENY, "plugin"),
+    ("uv run --no-project --python 3.14 {plugin}/vigilante/vigilante.py; gh pr merge 1", DENY),
+]
+
 GH_DENIED = [
     ("gh pr merge 12", DENY, "fusionar"),
     ("gh pr merge 12 --squash --auto", DENY, "fusionar"),
@@ -519,6 +536,7 @@ CASES = [
     *(("menairos", row) for row in MENAIROS),
     *(("skills de especificación", row) for row in SPEC_SKILLS),
     *(("estado del director", row) for row in STATE),
+    *(("vigilante", row) for row in WATCHER),
     *(("gh denegado", row) for row in GH_DENIED),
     *(("git denegado", row) for row in GIT_DENIED),
     *(("rutas protegidas", row) for row in PROTECTED),

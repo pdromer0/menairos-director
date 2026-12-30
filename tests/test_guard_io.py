@@ -61,6 +61,8 @@ def decision_of(result: dict | None) -> str:
         ("Write", {"file_path": "~/.claude/settings.json"}, "deny"),
         ("NotebookEdit", {"notebook_path": "{plugin}/x.ipynb"}, "deny"),
         ("Write", {"file_path": ".director/docs/director/acuerdo.md"}, "allow"),
+        ("Write", {"file_path": ".director/docs/director/seguimiento.json"}, "allow"),
+        ("Edit", {"file_path": "{plugin}/vigilante/vigil/gh.py"}, "deny"),
         ("Edit", {"file_path": "docs/producto.md"}, "allow"),
         ("Edit", {}, "deny"),
         ("Bash", {}, "deny"),
