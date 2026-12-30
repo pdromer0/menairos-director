@@ -60,8 +60,18 @@ npx -y @playwright/mcp@0.0.88 install-browser chromium --no-shell
   `skills/director/referencias/seguimiento.md` y la sección «Seguimiento» de abajo.
 
 `/crear-spec` y `/validar-spec` van en la sesión del director; `/preparar-entorno`,
-`/implementar`, `/sincronizar` y `/cerrar-hito`, en otra sesión normal: el director te dice
-cuándo abrirla y qué escribir, y después comprueba el resultado.
+`/implementar`, `/sincronizar` y `/cerrar-hito N --aprobar`, en otra sesión normal: el director te
+dice cuándo abrirla y qué escribir, y después comprueba el resultado.
+
+- **El cierre:** el PR de cierre lo abre Menairos solo, con el informe. El director te guía:
+  - si hace falta, tu «Request changes»;
+  - las marcas y la versión en esa rama, con un solo commit tuyo;
+  - los checks;
+  - `aprobado-pedro` en la cabeza final;
+  - `/menairos:cerrar-hito N --aprobar`.
+- **Lo que te toca:** el director te lo da con la orden completa, lista para pegar: fusionar (con
+  `--admin` si el repo tiene ruleset y el SHA de la cabeza en verde), `aprobado-pedro`, responder
+  a un escalado o quitar la pausa.
 
 El detalle está en `skills/director/SKILL.md` y sus referencias.
 
@@ -80,6 +90,8 @@ lanzar.
 - **Esperas:** al lanzar algo, el director anota en `.director/docs/director/seguimiento.json` qué
   espera, para cuándo y qué hará si no llega. A la segunda vez que vence, te avisa y no insiste.
 - **Ping de cada hora:** compara lo esperado con GitHub y solo avisa si algo no cuadra.
+- **Entre hitos:** con el hito cerrado (te llega al móvil), no se arma hasta que se publique el
+  siguiente.
 - **Presupuesto:** las sesiones del hito (las de Menairos por sus marcas, más las del director)
   frente al límite del acuerdo. Avisa al 80 % y al 100 %. La parte del gasto que es del director
   es aproximada: sale de las transcripciones locales de Claude Code a precio de lista.

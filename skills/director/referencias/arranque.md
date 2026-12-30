@@ -13,6 +13,9 @@ siempre**, sea cual sea el nivel. Hasta su OK no se escribe nada ni se lanza nad
 - Lo que tiene que quedar claro: para quién y qué problema resuelve; qué es lo mínimo útil de este
   hito; qué queda fuera; las restricciones (coste, cuentas, datos personales, plazos); y **si hay
   algo que usar o evitar en el stack** (se pregunta siempre, también en el nivel alto).
+- **Lo que Pedro deja para más tarde** (un texto, un valor que aún no sabe) se decide en un
+  escalado previsto: siempre con 2 a 6 opciones y tu recomendación, nunca abierto
+  (`especificar.md`).
 - **Discute.** Si ves un riesgo, un alcance demasiado grande o una contradicción, dilo con tus
   motivos. No des la razón por darla; si Pedro mantiene su idea, es suya.
 
@@ -44,11 +47,16 @@ Corto (quince líneas como mucho) y con este formato:
   destacado, no en medio de «Fuera».
 - **Tamaño:** cuenta las tareas como las cortaría Menairos, una tarea por PR, más la última,
   «Prueba del director» (`probador.md`). Si sale grande, propón partirlo en dos hitos.
-- **Límite de sesiones:** por tarea, una de implementar, una de revisión y, de media, una de
-  corrección; más dos para el cierre. Es decir, `3 × tareas + 2`, redondeado hacia arriba, sin
-  contar la «Prueba del director», que no gasta sesión. Queda escrito en el acuerdo y en
-  `seguimiento.json`; lo vigila el vigilante (`seguimiento.md`), que avisa al 80 % y al 100 %
-  sumando tus sesiones.
+- **Límite de sesiones:** `3 × tareas + escalados previstos + 3 + 2`. Se suma así:
+  - **por tarea, 3:** una de implementar, una de revisión y, de media, una de corrección;
+  - **una por cada escalado previsto:** la de implementar que escala y para;
+  - **3 del cierre:** la sesión `cerrar`, la revisión de su PR y la revisión tras las marcas de
+    Pedro. Una más por cada commit suyo de más (`cierre.md`);
+  - **2 tuyas**, las del director.
+
+  La «Prueba del director» no cuenta: es manual. Por ejemplo, 2 tareas con un escalado previsto
+  dan 3 × 2 + 1 + 3 + 2 = 12. Queda escrito en el acuerdo y en `seguimiento.json`; lo vigila el
+  vigilante (`seguimiento.md`), que avisa al 80 % y al 100 % sumando tus sesiones.
 - **Niveles:** los habituales son especificación medio, stack medio y construcción alto. Detalle
   en `niveles.md`.
 

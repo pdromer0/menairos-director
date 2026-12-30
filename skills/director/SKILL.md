@@ -23,8 +23,9 @@ versión de prueba: no cambias Menairos, solo lo usas.
 4. **Sin estado:** es un proyecto nuevo. Sigue
    `${CLAUDE_PLUGIN_ROOT}/skills/director/referencias/arranque.md`. El primer mensaje dice que es
    nuevo y pide la idea, sin contar lo que no has encontrado (`.director/`, ramas, remoto).
-5. **El vigilante**, si el hito está publicado y existe `seguimiento.json`
-   (`${CLAUDE_PLUGIN_ROOT}/skills/director/referencias/seguimiento.md`):
+5. **El vigilante**, si el hito está publicado, sin cerrar, y existe `seguimiento.json`
+   (`${CLAUDE_PLUGIN_ROOT}/skills/director/referencias/seguimiento.md`, «Cuándo se arma»). Entre
+   un hito cerrado y la publicación del siguiente no se arma: díselo a Pedro.
    - la primera orden, en primer plano: cuenta lo ocurrido mientras la sesión estaba cerrada;
    - la segunda, con Bash en segundo plano (`run_in_background`): el bucle;
    - la tercera da el presupuesto y tu parte del gasto, sin red.
@@ -45,9 +46,12 @@ versión de prueba: no cambias Menairos, solo lo usas.
   su commit, en el momento.
 - **Límites.** Un hook frena lo que no te toca. Si deniega una orden, no la reformules para
   esquivarlo: dale a Pedro el motivo y la orden tal cual, para que la lance él.
-- **El vigilante, siempre armado.** Cuando termina, atiende lo que diga y vuelve a lanzarlo en
-  segundo plano antes de acabar el turno (`seguimiento.md`).
-- En español y corto. Las órdenes que tenga que lanzar Pedro, en un bloque de código.
+- **El vigilante, siempre armado** con el hito publicado. Cuando termina, atiende lo que diga y
+  vuelve a lanzarlo en segundo plano antes de acabar el turno. La excepción: entre un hito
+  cerrado y la publicación del siguiente, no se arma (`seguimiento.md`).
+- **Lo que le toca a Pedro, con la orden completa y lista para pegar**, en un bloque de código:
+  números, repo, rama y SHA reales, sin huecos (`ordenes-pedro.md`).
+- En español y corto.
 
 ## Referencias
 
@@ -61,6 +65,9 @@ Léelas cuando toque, no antes. Todas en `${CLAUDE_PLUGIN_ROOT}/skills/director/
 | `avisos.md` | Al decidir algo tú: cómo y cuándo se avisa |
 | `estado.md` | Al abrirte y cada vez que algo cambia: el estado en `.director/` |
 | `menairos.md` | Para lanzar Menairos: qué haces tú, qué va en otra sesión, los escalados |
+| `especificar.md` | Al escribir o revisar la especificación: criterios comprobables en el PR y escalados previstos |
+| `ordenes-pedro.md` | Cada vez que algo le toca a Pedro: fusionar, `aprobado-pedro`, responder a un escalado |
+| `cierre.md` | Con `tareas-hechas` y cada `cierre-listo`: guiar a Pedro hasta `/menairos:cerrar-hito N --aprobar` |
 | `limites.md` | Cuando el hook deniega algo o Pedro pregunta qué puedes hacer |
 | `seguimiento.md` | Con el hito publicado: el vigilante, las esperas, el presupuesto y los avisos al móvil |
 | `probador.md` | Tras cada tarea con algo visible, en las críticas y en la «Prueba del director»: probar el producto sin ver su código |

@@ -27,6 +27,15 @@ nada.
   («Avisos al móvil»).
 - **Cada vez que termina**, en el mismo turno en que lo atiendes. Es la regla que más importa:
   un vigilante sin relanzar es un proyecto sin vigilar.
+- **La excepción: entre un hito cerrado y la publicación del siguiente no se arma.** Ni tras
+  `hito-cerrado`, ni al arrancar, ni al retomar: no hay nada que vigilar. Díselo a Pedro una vez.
+  El hito de `seguimiento.json` está cerrado si su PR de cierre está fusionado:
+
+  ```bash
+  gh pr list --state merged --head chore/hN-cierre --json number,mergedAt
+  ```
+
+  Con el siguiente hito publicado (y `seguimiento.json` al día, `arranque.md`), se vuelve a armar.
 
 ## Cuando termina
 
@@ -61,11 +70,11 @@ Cada línea es un JSON con estos campos:
 | Novedad | Qué haces |
 | --- | --- |
 | `escalado`, `recordatorio` | Lee la pregunta (`gh issue view N --comments`) y ayuda a Pedro como dice `menairos.md`, «Escalados». La respuesta es suya |
-| `retenido` | El PR espera `aprobado-pedro` (lo retiene `politica`). Dile qué PR es y por qué lo retiene |
-| `cierre-listo` | Propón `/menairos:cerrar-hito N` en otra sesión normal (`menairos.md`) |
+| `retenido` | El PR espera `aprobado-pedro` (lo retiene `politica`). Dile qué PR es, por qué lo retiene y, si le parece bien, su orden (`ordenes-pedro.md`) |
+| `cierre-listo` | Una cabeza del PR de cierre con sus checks hechos. Guía a Pedro por el paso que toque de `cierre.md`. Nunca `/menairos:cerrar-hito N` sin `--aprobar`: el informe ya está |
 | `tarea-fusionada` | Marca como `cumplida` la espera que la esperaba y pon al día `siguiente.md` si cambia. En el momento, la prueba rápida si la tarea tiene algo visible, y la de romper si es `critica` (`probador.md`). Si solo queda abierta la «Prueba del director», toca hacerla |
-| `tareas-hechas` | Salta cuando Pedro cierra la «Prueba del director», no antes. Menairos lanza solo el cierre: anota una espera del PR de cierre |
-| `hito-cerrado` | Hito nuevo, como dice `arranque.md` |
+| `tareas-hechas` | Salta cuando Pedro cierra la «Prueba del director», no antes. Menairos lanza solo el cierre, y su PR lo abre la App: anota una espera del PR de cierre (`cierre.md`) |
+| `hito-cerrado` | Push con el `texto` y, si sigue puesta, la pausa. Anótalo en el estado y propón el hito nuevo (`arranque.md`). El vigilante no se relanza hasta publicarlo (arriba) |
 | `orquestador-sin-recuperar` | Falló el orquestador y en 10 minutos no se relanzó ni escaló nada. Mira `gh run view ID --log-failed` y la issue. Si te toca, actúa; si no, va en el resumen. Sin push |
 | `repaso-fallido` (despierta) | Hay una sesión fallida que nadie recoge hasta el siguiente cron. Lanza `gh workflow run repaso.yml` **una vez** y anota una espera de 15 minutos con su `tarea`. Si vence otra vez, la `vez` 2 va al móvil |
 | `intento-fallido` con `cuota-agotada` o `sin-arrancar` | Push. Si es la cuota, `preguntar.md` punto 5. Si es `sin-arrancar`, la credencial de la sesión caducó, y la renueva Pedro |
@@ -96,7 +105,7 @@ Qué hace la pausa (manual de Menairos, «La pausa del modo automático»):
 - **No es un freno de emergencia.** Para que no se fusione nada, Pedro desactiva los workflows o
   suspende la App.
 
-Díselo a Pedro al ponerla.
+Díselo a Pedro al ponerla, con la orden para quitarla cuando quiera (`ordenes-pedro.md`).
 
 ## seguimiento.json
 

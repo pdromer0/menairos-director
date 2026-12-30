@@ -39,7 +39,8 @@ Siempre en modo automático (`[modo] defecto = "automatico"`). Lo que cambia es 
 - **Alto:** las de por defecto. Solo para en el PR de cierre, que siempre es de Pedro.
 - **El modo manual** (`modo: manual` en la tarea), solo para las tareas que Pedro se reserve.
 - **Dónde se cambia:** en la especificación (fase 6, `menairos.toml`) o, a mitad de hito, en un PR
-  que fusiona Pedro. Tú preparas la rama y el PR; nunca lo fusionas.
+  que fusiona Pedro. Tú preparas la rama y el PR, y le das la orden de fusión (`ordenes-pedro.md`);
+  nunca lo fusionas.
 
 ## Formato de `niveles.md`
 
