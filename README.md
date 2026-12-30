@@ -20,7 +20,7 @@ claude --plugin-dir ~/proyectos/menairos-director
 Dentro, escribe `/menairos-director:director` (o di «sigamos»: la skill también se carga sola).
 
 Requisitos: los de Menairos (CLI y plugin v3.2.1 instalados, `gh` con sesión abierta) y `uv` con
-Python 3.14, que ejecuta el hook.
+Python 3.14, que ejecuta el hook y el vigilante.
 
 ## Qué hace
 
@@ -38,11 +38,52 @@ Python 3.14, que ejecuta el hook.
   worktree `.director/` (excluido en `.git/info/exclude`), con `docs/director/` (acuerdo, niveles,
   decisiones y siguiente paso). Al abrirse, la skill lo lee y continúa.
 
+- **Seguimiento:** un vigilante sin modelo (`vigilante/vigilante.py`) lee GitHub cada 5 minutos
+  con `gh api` de solo lectura y despierta al director solo cuando hay novedad (escalado, PR
+  retenido, cierre listo, fusiones, fallos, paradas, esperas vencidas, presupuesto). Lo detallan
+  `skills/director/referencias/seguimiento.md` y la sección «Seguimiento» de abajo.
+
 `/crear-spec` y `/validar-spec` van en la sesión del director; `/preparar-entorno`,
 `/implementar`, `/sincronizar` y `/cerrar-hito`, en otra sesión normal: el director te dice
 cuándo abrirla y qué escribir, y después comprueba el resultado.
 
 El detalle está en `skills/director/SKILL.md` y sus referencias.
+
+## Seguimiento
+
+El director lanza el vigilante con Bash en segundo plano. El vigilante duerme mientras no pasa
+nada y, al tener una novedad que despierta, escribe sus líneas (JSON) y termina. Claude Code
+despierta entonces a la sesión, aunque esté ociosa, y el director atiende la novedad y lo vuelve a
+lanzar.
+
+- **Sin gasto en reposo:** no hay turnos con modelo mientras no pasa nada. El Monitor de Claude
+  Code caduca a los 30 minutos y obligaría a rearmarlo 48 veces al día.
+- **Sin repetir:** su estado va en `.git/director-vigilante/`, fuera del repo, y al reiniciarse
+  sigue donde lo dejó. Lo ocurrido con la sesión cerrada se cuenta al abrirla.
+- **Cortes de red:** reintenta sin inventar nada y, tras 30 minutos, avisa una vez.
+- **Esperas:** al lanzar algo, el director anota en `.director/docs/director/seguimiento.json` qué
+  espera, para cuándo y qué hará si no llega. A la segunda vez que vence, te avisa y no insiste.
+- **Ping de cada hora:** compara lo esperado con GitHub y solo avisa si algo no cuadra.
+- **Presupuesto:** las sesiones del hito (las de Menairos por sus marcas, más las del director)
+  frente al límite del acuerdo. Avisa al 80 % y al 100 %. La parte del gasto que es del director
+  es aproximada: sale de las transcripciones locales de Claude Code a precio de lista.
+- **Llamadas a la API:** unas 75–120 por hora, entre el 1,5 % y el 2,4 % del límite de `gh`.
+
+**Avisos al móvil.** Al momento, solo lo que te toca o una parada; lo demás, en un resumen al
+día (a las 21:00 por defecto). Para recibirlos:
+
+1. Instala la app de Claude en el móvil, entra con la misma cuenta que Claude Code y permite sus
+   notificaciones.
+2. En la sesión del director, `/remote-control`, o en `/config`, «Enable Remote Control for all
+   sessions». Hace falta haber entrado con `/login` de claude.ai, no con una clave de API.
+3. En `/config`, activa «Push when Claude decides» y «Push when actions required».
+4. Deja el ordenador encendido con la sesión abierta: la sesión sigue corriendo en local.
+
+Para probarlo a mano, solo leyendo:
+
+```bash
+uv run --no-project --python 3.14 --quiet vigilante/vigilante.py --proyecto ~/proyectos/X --una-vez
+```
 
 ## Los límites
 

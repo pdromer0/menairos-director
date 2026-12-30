@@ -9,6 +9,9 @@ principio:
 - sin copia en `main` ni en la rama de trabajo, y **nunca en un PR**;
 - con push de respaldo a `origin/director` cuando el proyecto tiene remoto.
 
+Lo del vigilante (su cursor y su latido) no es estado del director: vive en
+`.git/director-vigilante/`, fuera de todo commit (`seguimiento.md`).
+
 **El repo será público:** nada personal ni claves en estos ficheros. Pedro es «Pedro»; nada de
 correos, rutas de su máquina ni datos de terceros.
 
@@ -20,6 +23,7 @@ correos, rutas de su máquina ni datos de terceros.
 | `niveles.md` | Los niveles por hito y ámbito, con desde cuándo valen (`niveles.md` de referencias) |
 | `decisiones.md` | Una entrada por decisión, la más reciente arriba |
 | `siguiente.md` | Un solo paso: el siguiente |
+| `seguimiento.json` | Hito, límite de sesiones y esperas, que lee el vigilante (`seguimiento.md`) |
 
 Una entrada de `decisiones.md`:
 
@@ -75,7 +79,7 @@ Pedro abre la sesión del director en esa carpeta.
 mkdir -p .git/info && { grep -qxF '/.director/' .git/info/exclude || echo '/.director/' >> .git/info/exclude; }
 git worktree add --orphan -b director .director
 mkdir -p .director/docs/director
-# escribe acuerdo.md, niveles.md, decisiones.md y siguiente.md
+# escribe acuerdo.md, niveles.md, decisiones.md, siguiente.md y seguimiento.json
 git -C .director add docs/director
 git -C .director commit -m "director: acuerdo del hito 1"
 ```

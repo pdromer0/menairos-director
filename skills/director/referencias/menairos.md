@@ -45,6 +45,8 @@ mirarás tú después. Cuando vuelva, compruébalo leyendo y anota el resultado 
 ## Lo que lanzas tú
 
 - `gh workflow run orquestador.yml` y `gh workflow run repaso.yml` (con `--ref` si hace falta).
+  Cada vez que lanzas algo, aquí o en otra sesión, anota en el momento qué esperas, para cuándo y
+  qué harás si no llega (`seguimiento.md`, «seguimiento.json»).
   La primera publicación de un hito pone la pausa: quitarla es de Pedro
   (`gh variable delete MENAIROS_PAUSA`); después lanzas tú el orquestador.
 - `gh variable set MENAIROS_PAUSA --body 1` para pausar, si algo va mal (por ejemplo, el punto 5 de

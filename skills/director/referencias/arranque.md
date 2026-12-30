@@ -31,7 +31,8 @@ Corto (quince líneas como mucho) y con este formato:
   propón partirlo en dos hitos.
 - **Límite de sesiones:** por tarea, una de implementar, una de revisión y, de media, una de
   corrección; más dos para el cierre. Es decir, `3 × tareas + 2`, redondeado hacia arriba. Queda
-  escrito en el acuerdo; vigilarlo no es de esta versión.
+  escrito en el acuerdo y en `seguimiento.json`; lo vigila el vigilante (`seguimiento.md`), que
+  avisa al 80 % y al 100 % sumando tus sesiones.
 - **Niveles:** los habituales son especificación medio, stack medio y construcción alto. Detalle
   en `niveles.md`.
 
@@ -42,13 +43,15 @@ Corto (quince líneas como mucho) y con este formato:
 
 ## 4. Con el OK
 
-1. Crea el estado y escribe sus cuatro ficheros (`estado.md`, «Crear»): el resumen en
-   `acuerdo.md` con la fecha de hoy, los niveles en `niveles.md`, lo decidido al conversar en
-   `decisiones.md` y el siguiente paso en `siguiente.md`. Un commit.
+1. Crea el estado y escribe sus ficheros (`estado.md`, «Crear»): el resumen en `acuerdo.md` con
+   la fecha de hoy, los niveles en `niveles.md`, lo decidido al conversar en `decisiones.md`, el
+   siguiente paso en `siguiente.md`, y el hito, la fecha y el límite en `seguimiento.json`
+   (`seguimiento.md`). Un commit.
 2. Di cuál es el siguiente paso: casi siempre, especificar con Menairos (`menairos.md`).
 
 ## Hito nuevo
 
 El mismo recorrido, más corto: parte del informe del hito cerrado y de lo que quedó en
 `decisiones.md`. El acuerdo nuevo va en `acuerdo.md` como sección `## Hito N`, sin borrar las
-anteriores; los niveles, como tabla nueva en `niveles.md`.
+anteriores; los niveles, como tabla nueva en `niveles.md`; y en `seguimiento.json`, el hito, la
+fecha y el límite nuevos.
