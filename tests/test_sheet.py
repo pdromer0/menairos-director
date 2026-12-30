@@ -196,3 +196,15 @@ def test_launcher_runs_from_the_plugin_bin(tmp_path: Path) -> None:
     )
     assert done.returncode == 0, done.stderr
     assert done.stdout.startswith("Hoja encendida")
+
+
+def test_a_question_that_was_not_needed(run) -> None:
+    record(run, choice=2)
+    assert "sobraba" in run("responder", "D-01", "--sobraba")[1]
+    text = run("revelar", "D-01")[1]
+    assert "Pedro: sobraba (vale la del director)" in text and "no cuenta" in text
+    assert run("valorar", "D-01", "--gravedad", "leve")[0] == 1
+    run("sobra", "--pregunta", "la misma", "--id", "D-01")
+    summary = run("resumen")[1]
+    assert "Coincidencia: 0/0" in summary and "Preguntas que sobraban: 1" in summary
+    assert "D-01 · sobraba" in summary

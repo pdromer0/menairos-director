@@ -102,9 +102,15 @@ class Decision:
         value = data.get("decision")
         return value if isinstance(value, int) else None
 
+    @property
+    def delegated(self) -> bool:
+        """Pedro said the question was not needed: the director's decision stands."""
+        return bool(self.answer and self.answer.get("sobraba"))
+
     def matches(self) -> bool | None:
-        """True or False when it can be known; None while Pedro has not judged it."""
-        if self.answer is None:
+        """True or False when it can be known; None while Pedro has not judged it, or when
+        he said the question was not needed (it does not count for the match)."""
+        if self.answer is None or self.delegated:
             return None
         if self.rating is not None and "coincide" in self.rating:
             return self.rating["coincide"]
@@ -227,10 +233,15 @@ def _decision(sheet: Sheet, number: str) -> Decision:
     return found
 
 
-def answer(sheet: Sheet, number: str, option: int | None, other: str | None) -> str:
+def answer(
+    sheet: Sheet, number: str, option: int | None, other: str | None, delegated: bool = False
+) -> str:
     decision = _decision(sheet, number)
     if decision.answer is not None:
         raise SheetError(f"{number} ya tiene la respuesta de Pedro: no se cambia")
+    if delegated:
+        sheet.append("respuesta", id=number, sobraba=True)
+        return f"Respuesta de Pedro a {number}: sobraba, decide el director."
     if option is not None:
         if not 1 <= option <= len(decision.options):
             raise SheetError(f"la opción tiene que ser un número de 1 a {len(decision.options)}")
@@ -254,12 +265,16 @@ def reveal(sheet: Sheet, number: str) -> str:
         raise SheetError(f"{number} aún no tiene la respuesta de Pedro: no se revela")
     sealed = decision.sealed() or {}
     pedro = decision.answer
-    if pedro.get("opcion") is not None:
+    if decision.delegated:
+        theirs = "sobraba (vale la del director)"
+    elif pedro.get("opcion") is not None:
         theirs = _option_text(decision, pedro.get("opcion"))
     else:
         theirs = f"otra: {pedro.get('otra', '?')}"
     match = decision.matches()
     match_text = {True: "sí", False: "no", None: "a juzgar por Pedro (contestó otra)"}[match]
+    if decision.delegated:
+        match_text = "no cuenta (la pregunta sobraba)"
     lines = [
         f"{decision.number} · {decision.question}",
         *(f"  {i}. {text}" for i, text in enumerate(decision.options, start=1)),
@@ -279,6 +294,8 @@ def rate(sheet: Sheet, number: str, matches: bool | None, severity: str | None) 
     decision = _decision(sheet, number)
     if decision.answer is None:
         raise SheetError(f"{number} aún no tiene la respuesta de Pedro")
+    if decision.delegated:
+        raise SheetError(f"{number} sobraba: no se valora")
     automatic = decision.answer.get("opcion") is not None
     if automatic and matches is not None and matches != decision.matches():
         raise SheetError("con una opción de la lista, si coinciden lo dice la hoja")
@@ -310,7 +327,9 @@ def unneeded(sheet: Sheet, question: str, number: str | None) -> str:
 
 
 def _unneeded_keys(sheet: Sheet) -> set[str]:
-    return {e.get("id") or f"#{i}" for i, e in enumerate(sheet.unneeded())}
+    """One per question: a decision of the sheet counts once, however often it is noted."""
+    keys = {e.get("id") or f"#{i}" for i, e in enumerate(sheet.unneeded())}
+    return keys | {d.number for d in sheet.decisions().values() if d.delegated}
 
 
 def _integrity(sheet: Sheet) -> str:
@@ -369,6 +388,8 @@ def summary(sheet: Sheet) -> str:
         lines.append(f"Falta la gravedad de: {names}")
     for d in answered:
         match = {True: "coincide", False: "no coincide", None: "a juzgar"}[d.matches()]
+        if d.delegated:
+            match = "sobraba"
         severity = (d.rating or {}).get("gravedad")
         tail = f" · {severity}" if severity else ""
         again = " (valoración corregida)" if d.ratings > 1 else ""
@@ -409,6 +430,7 @@ def parser() -> argparse.ArgumentParser:
     group = ans.add_mutually_exclusive_group(required=True)
     group.add_argument("--opcion", type=int)
     group.add_argument("--otra")
+    group.add_argument("--sobraba", action="store_true", help="decide el director")
     rev = subs.add_parser("revelar", help="enseña la decisión, tras la respuesta de Pedro")
     rev.add_argument("id")
     val = subs.add_parser("valorar", help="si coinciden (con «otra») y la gravedad")
@@ -437,7 +459,7 @@ def run(argv: list[str], cwd: Path | None = None) -> tuple[int, str]:
         if args.orden == "apuntar":
             return 0, record(sheet, args.pregunta, args.opcion, args.decision, args.motivo)
         if args.orden == "responder":
-            return 0, answer(sheet, args.id, args.opcion, args.otra)
+            return 0, answer(sheet, args.id, args.opcion, args.otra, args.sobraba)
         if args.orden == "revelar":
             return 0, reveal(sheet, args.id)
         if args.orden == "valorar":
