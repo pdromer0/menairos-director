@@ -46,6 +46,9 @@ repo es público.
    - las mismas opciones, en el mismo orden;
    - sin «(Recomendado)»: cada opción con su consecuencia, sin juzgarla;
    - y una última opción, «Sobraba: que decida el director».
+
+   `AskUserQuestion` admite cuatro opciones: en la hoja, tres como mucho más «Sobraba». Si hay
+   más, agrúpalas o la decisión no entra en la hoja.
 5. **Con su respuesta:**
    - `menairos-hoja responder D-03` con `--opcion N`, `--otra 'texto'` (si contestó otra cosa) o
      `--sobraba`;

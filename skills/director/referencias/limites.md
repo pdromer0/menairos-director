@@ -18,6 +18,7 @@ fichero y las herramientas MCP de GitHub. Es una barrera contra descuidos, no un
   de la hoja, con el diálogo normal.
 - Las órdenes de `menairos` que leen o trabajan en local, y todas las que usan `/crear-spec` y
   `/validar-spec`.
+- La ayuda de `gh` y de `menairos`, si `--help` o `-h` es lo único que sigue al subcomando.
 
 ## Lo que no
 

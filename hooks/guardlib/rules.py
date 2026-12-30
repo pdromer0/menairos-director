@@ -689,6 +689,8 @@ SPEC_LOCAL = {
 MENAIROS_READ = {"decisiones", "contexto", "estado", "consumo", "informe"}
 MENAIROS_DECIDE = {"siguiente", "politica", "fusion", "seguimiento", "despertar", "repaso"}
 MENAIROS_INTERNAL = {"salida", "sesion", "publicar", "hook"}
+# Commands whose second word is a subcommand, not an argument.
+MENAIROS_GROUPS = {"spec", "decisiones", "salida", "sesion", "consumo"}
 
 
 def _confirm(reason: str, ctx: Context, text: str) -> Decision:
@@ -697,10 +699,17 @@ def _confirm(reason: str, ctx: Context, text: str) -> Decision:
     return ask(reason, text)
 
 
+def _menairos_help(args: list[Word]) -> bool:
+    """`menairos cierre --help` or `menairos spec publicar --help`: help after the subcommand."""
+    if not _only_help(args):
+        return False
+    return len(args) < 3 or args[0].value in MENAIROS_GROUPS
+
+
 def menairos_rule(args: list[Word], ctx: Context, text: str) -> Decision | None:
     values = [w.value for w in args]
     positionals = [w for w in args if not w.value.startswith("-")]
-    if not positionals:
+    if not positionals or _menairos_help(args):
         return None
     if any(not w.literal for w in positionals[:2]):
         return deny(m.UNPARSEABLE, text)

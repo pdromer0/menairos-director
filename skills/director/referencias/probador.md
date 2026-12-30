@@ -8,8 +8,8 @@ copia de pruebas. Si gusta, si es cómodo y cómo suena lo juzga Pedro, no el pr
 
 | Prueba | Cuándo | Qué devuelve |
 | --- | --- | --- |
-| Rápida | Tras cada tarea con algo visible, cuando la ves fusionada (al abrirte o con «sigamos») | Solo lo alto |
-| De romper | Tras cada tarea `critica`, y en la tarea «Prueba del director» | Todo |
+| Rápida | Tras cada tarea con algo visible, en cuanto llega su `tarea-fusionada` (`seguimiento.md`) | Solo lo alto |
+| De romper | Tras cada tarea `critica`, también con su `tarea-fusionada`, y en la tarea «Prueba del director» | Todo |
 | De usuario | En la tarea «Prueba del director», con cada caso de uso en móvil y ordenador | Todo, con capturas |
 | De verificación | Tras fusionarse una corrección: solo lo corregido | Corregido o sigue |
 
@@ -39,7 +39,8 @@ Cómo arrancarlo: carpeta, órdenes, URL (solo localhost o 127.0.0.1) y datos de
   en la de romper, qué ficheros de datos puede dañar
 Qué mirar: los casos de uso, o los hallazgos a verificar
 Ya conocido o descartado: H-01 …, H-04 … (todos los de hallazgos.md que no estén abiertos)
-Capturas: ~/.local/share/menairos-director/capturas/PROYECTO/FECHA-PRUEBA (como ruta absoluta)
+Capturas: ~/.local/share/menairos-director/capturas/PROYECTO/AAAA-MM-DD-HHMM-PRUEBA
+  (como ruta absoluta, con la fecha y la hora de ahora: una carpeta nueva en cada prueba)
 ```
 
 ## Clasificar
@@ -107,9 +108,9 @@ Cada hito dirigido acaba en esta tarea. Se escribe al especificar (`arranque.md`
 
 - Es manual: el orquestador no la lanza y no gasta sesión de Menairos. Mientras siga abierta, el
   hito no se cierra solo.
-- Cuando se cierran las demás, tú haces en ella la prueba de usuario y la de romper. Las
-  correcciones (los altos, y los medios en una sola tarea) entran como tareas nuevas, por el
-  camino de arriba.
+- Cuando tras una fusión solo queda ella abierta, tú haces en ella la prueba de usuario y la de
+  romper: `tareas-hechas` no llega hasta que Pedro la cierra. Las correcciones (los altos, y los
+  medios en una sola tarea) entran como tareas nuevas, por el camino de arriba.
 - Ya limpia, dale a Pedro la orden para cerrarla, y el cierre arranca:
 
   ```
