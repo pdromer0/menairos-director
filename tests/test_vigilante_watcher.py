@@ -369,9 +369,16 @@ def test_closing_pull_ready_when_its_checks_end() -> None:
     revision.update(status="completed", conclusion="neutral")
     found = rig.cycle(10)
     assert kinds(found) == ["cierre-listo"]
+    # The first head still needs Pedro's marks: the text does not ask for his approval yet.
+    assert "aprobación" not in found[0].text
     assert rig.cycle(15) == []
     rig.world.merge(70, 20)
-    assert kinds(rig.cycle(25)) == ["hito-cerrado"]
+    closed = rig.cycle(25)
+    assert kinds(closed) == ["hito-cerrado"]
+    # Pedro hears of it at once: the director does not re-arm the watcher afterwards, so a
+    # summary notice would never reach the phone (hito 5 of menairos-prueba).
+    assert closed[0].wakes and closed[0].notice == "ya"
+    assert closed[0].as_dict()["aviso"] == "ya"
 
 
 def test_all_tasks_done_from_the_tracking_table() -> None:
