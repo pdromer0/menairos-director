@@ -117,11 +117,14 @@ class Runner:
         self._print(out)
         s["sin_red"] = {"desde": None, "avisado": False, "tipo": None}
         store.save(self.folder, s)
+        store.clear_outage(self.folder)
         store.beat(self.folder, iso(self.watcher.clock.now()))
         return EXIT_NEWS
 
     def loop(self, interval: int, since: datetime | None = None) -> int:
         s: dict[str, Any] | None = None
+        # Before the first baseline there is no state to keep an outage in.
+        early = store.load_outage(self.folder)
         failures = 0
         while True:
             now = self.watcher.clock.now()
@@ -136,11 +139,15 @@ class Runner:
                     s, found = self.watcher.cycle(s)
             except GhError as error:
                 failures += 1
-                if s is not None and self._offline(s, error, now):
+                if self._offline(s, early, error, now):
                     return EXIT_NEWS
                 self.sleep(min(interval * 2**failures, BACKOFF_MAX))
                 continue
             failures = 0
+            if early.get("desde") is not None:
+                s["sin_red"] = early
+                early = {"desde": None, "avisado": False, "tipo": None}
+                store.clear_outage(self.folder)
             offline = s["sin_red"]
             if offline.get("avisado"):
                 found.append(
@@ -155,15 +162,26 @@ class Runner:
                 return EXIT_NEWS
             self.sleep(interval)
 
-    def _offline(self, s: dict[str, Any], error: GhError, now: datetime) -> bool:
-        """Notes the outage; after 30 min, one line (only once). True if it printed it."""
-        offline = s["sin_red"]
+    def _offline(
+        self, s: dict[str, Any] | None, early: dict[str, Any], error: GhError, now: datetime
+    ) -> bool:
+        """Notes the outage; after 30 min, one line (only once). True if it printed it.
+
+        With no state yet (GitHub never answered), the outage goes to its own file."""
+        offline = s["sin_red"] if s is not None else early
+
+        def keep() -> None:
+            if s is not None:
+                store.save(self.folder, s)
+            else:
+                store.save_outage(self.folder, early)
+
         if offline.get("desde") is None:
             offline["desde"] = iso(now)
         offline["tipo"] = error.kind
         started = moment(offline["desde"]) or now
         if offline.get("avisado") or now - started < OFFLINE_NOTICE:
-            store.save(self.folder, s)
+            keep()
             return False
         offline["avisado"] = True
         if error.kind == AUTH:
@@ -174,8 +192,8 @@ class Runner:
                 f"Sin respuesta de GitHub desde {offline['desde']} ({error.kind}); sigo probando",
                 {"desde": offline["desde"], "tipo": error.kind},
             )
-        self._print(Watcher.split(s, [item], flush=False))
-        store.save(self.folder, s)
+        self._print(Watcher.split(s, [item], flush=False) if s else [item.as_dict()])
+        keep()
         return True
 
 

@@ -32,6 +32,10 @@ NEEDS_PEDRO = "necesita-pedro"
 IN_PROGRESS = "en-curso"
 TASK_LABEL = "tipo:tarea"
 CHECKS = ("politica", "revision", "ci", "CodeQL")
+# Head states looked at again every cycle, until they settle (or while held).
+WATCHED_HEADS = ("pendiente", "retenido", "retenido-espera", "cierre-pendiente")
+# Head states told to Pedro, once per head.
+TOLD_HEADS = ("retenido", "cierre-listo")
 APP_CHECKS = ("politica", "revision")
 APP_SLUG = "menairos-agente"
 HELD_PREFIX = "Retenido"
@@ -191,7 +195,11 @@ class Watcher:
             if not marks.is_app(pull):
                 continue
             state = self._head_state(pull, config)
-            s["cabezas"][str(pull["number"])] = {"sha": pull["head"]["sha"], "estado": state}
+            s["cabezas"][str(pull["number"])] = {
+                "sha": pull["head"]["sha"],
+                "estado": state,
+                "avisado": state in TOLD_HEADS,
+            }
             if state == "retenido":
                 held.append(pull["number"])
             if state == "cierre-listo":
@@ -510,7 +518,7 @@ class Watcher:
         head = s["cabezas"].get(str(pull["number"]))
         if head is None or head.get("sha") != pull["head"]["sha"]:
             return True
-        return head.get("estado") in ("pendiente", "retenido", "cierre-pendiente")
+        return head.get("estado") in WATCHED_HEADS
 
     def _closing_branch(self, pull: dict[str, Any], config: Config | None) -> bool:
         ref = (pull.get("head") or {}).get("ref") or ""
@@ -532,7 +540,7 @@ class Watcher:
         )
         pending = not done("politica") or any(name in checks and not done(name) for name in CHECKS)
         if closing:
-            if pending or not done("revision"):
+            if pending or not done("revision") or not done("ci"):
                 return "cierre-pendiente"
             ok = (
                 all(conclusion(name) == "success" for name in ("ci", "CodeQL") if name in checks)
@@ -541,7 +549,16 @@ class Watcher:
             )
             return "cierre-listo" if ok else "cierre-otro"
         if held:
-            return "retenido"
+            green = (
+                conclusion("revision") in ("success", "neutral")
+                and conclusion("ci") == "success"
+                and ("CodeQL" not in checks or conclusion("CodeQL") == "success")
+                and all(done(name) for name in ("revision", "ci"))
+                and ("CodeQL" not in checks or done("CodeQL"))
+            )
+            # Only Pedro is missing: anything else (a review asking for changes, a check
+            # still running) would bring a new head and void his approval.
+            return "retenido" if green else "retenido-espera"
         return "pendiente" if pending else "libre"
 
     def _head_state(self, pull: dict[str, Any], config: Config | None) -> str:
@@ -568,16 +585,18 @@ class Watcher:
             closing = self._closing_branch(pull, config)
             state = self._evaluate(checks[number], closing)
             previous = s["cabezas"].get(str(number)) or {}
-            same_head = previous.get("sha") == sha
-            before = previous.get("estado") if same_head else None
-            s["cabezas"][str(number)] = {"sha": sha, "estado": state}
+            told = bool(previous.get("avisado")) and previous.get("sha") == sha
+            tell = state in TOLD_HEADS and not told
+            s["cabezas"][str(number)] = {"sha": sha, "estado": state, "avisado": told or tell}
+            if not tell:
+                continue
             issue = marks.closes(pull.get("body"))
             data = {"pr": number, "issue": issue, "cabeza": sha, "url": self._url(number, True)}
-            if state == "retenido" and before != "retenido":
+            if state == "retenido":
                 news.append(
                     News("retenido", f"PR #{number} retenido por politica: falta tu aprobado", data)
                 )
-            if state == "cierre-listo" and before != "cierre-listo":
+            else:
                 news.append(
                     News("cierre-listo", f"PR de cierre #{number} listo para tu aprobación", data)
                 )

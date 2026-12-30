@@ -19,6 +19,7 @@ STATE_FILE = "estado.json"
 LOG_FILE = "novedades.jsonl"
 LOCK_FILE = "vigilante.lock"
 BEAT_FILE = "latido"
+OUTAGE_FILE = "sin-red.json"
 LOG_MAX = 2_000_000
 
 
@@ -80,6 +81,26 @@ def _atomic_write(path: Path, text: str) -> None:
 
 def save(folder: Path, data: dict[str, Any]) -> None:
     _atomic_write(folder / STATE_FILE, json.dumps(data, ensure_ascii=False, indent=1))
+
+
+def load_outage(folder: Path) -> dict[str, Any]:
+    """An outage noted before there was any state (no baseline yet); empty if none."""
+    try:
+        data = json.loads((folder / OUTAGE_FILE).read_text(encoding="utf-8"))
+    except OSError, json.JSONDecodeError:
+        return {"desde": None, "avisado": False, "tipo": None}
+    if not isinstance(data, dict):
+        return {"desde": None, "avisado": False, "tipo": None}
+    return data
+
+
+def save_outage(folder: Path, data: dict[str, Any]) -> None:
+    _atomic_write(folder / OUTAGE_FILE, json.dumps(data, ensure_ascii=False))
+
+
+def clear_outage(folder: Path) -> None:
+    with contextlib.suppress(OSError):
+        (folder / OUTAGE_FILE).unlink()
 
 
 def log(folder: Path, lines: list[str]) -> None:

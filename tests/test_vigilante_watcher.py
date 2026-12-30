@@ -119,12 +119,25 @@ def test_baseline_finds_held_pulls_and_in_progress_without_live_run() -> None:
     world = rig.world
     world.pull(60, -30, closes=12, sha="a" * 40)
     world.check("a" * 40, "politica", conclusion="failure", title="Retenido: necesita a Pedro")
+    green(world, "a" * 40)
     world.issue(13, -50, labels=["tipo:tarea", "en-curso"])
     world.comment(13, mark("lanzamiento", HITO, "T-03", "implementar", run=77), -50)
     world.run("orquestador.yml", 77, -50, conclusion="success")
     data = rig.start()[0].as_dict()
     assert data["retenidos"] == [60]
     assert data["en_curso_sin_ejecucion"] == [13]
+
+
+def test_baseline_leaves_out_a_held_pull_whose_review_is_running() -> None:
+    rig = Rig()
+    sha = "a" * 40
+    rig.world.pull(60, -30, closes=12, sha=sha)
+    rig.world.check(sha, "politica", conclusion="failure", title="Retenido: necesita a Pedro")
+    rig.world.check(sha, "ci", conclusion="success")
+    review = rig.world.check(sha, "revision", status="in_progress")
+    assert rig.start()[0].as_dict()["retenidos"] == []
+    review.update(status="completed", conclusion="success")
+    assert kinds(rig.cycle(5)) == ["retenido"]
 
 
 # ── comments ───────────────────────────────────────────────────────────────
@@ -246,6 +259,8 @@ def test_a_check_in_progress_is_asked_again_and_held_on_the_next_cycle() -> None
     politica = rig.world.check(sha, "politica", status="in_progress")
     assert kinds(rig.cycle(5)) == ["pr-abierto"]
     politica.update(status="completed", conclusion="failure", output={"title": "Retenido: x"})
+    assert rig.cycle(8) == []  # held, but revision and ci are not there yet
+    green(rig.world, sha)
     found = rig.cycle(10)
     assert kinds(found) == ["retenido"]
     assert found[0].notice == "ya"
@@ -264,10 +279,81 @@ def test_a_new_head_held_again_is_told_again() -> None:
     rig.start()
     rig.world.pull(61, 3, closes=14, sha="c" * 40)
     rig.world.check("c" * 40, "politica", conclusion="failure", title="Retenido: x")
+    green(rig.world, "c" * 40)
     assert "retenido" in kinds(rig.cycle(5))
     rig.world.pull(61, 3, closes=14, sha="d" * 40)
     rig.world.check("d" * 40, "politica", conclusion="failure", title="Retenido: x")
+    green(rig.world, "d" * 40)
     assert kinds(rig.cycle(10)) == ["retenido"]
+
+
+def held_pull(rig: Rig, sha: str) -> None:
+    rig.world.pull(62, 3, closes=15, sha=sha)
+    rig.world.check(sha, "politica", conclusion="failure", title="Retenido: necesita a Pedro")
+
+
+def test_held_with_the_review_running_is_not_told_until_it_ends() -> None:
+    rig = Rig()
+    rig.start()
+    held_pull(rig, "f" * 40)
+    rig.world.check("f" * 40, "ci", conclusion="success")
+    review = rig.world.check("f" * 40, "revision", status="in_progress")
+    assert kinds(rig.cycle(5)) == ["pr-abierto"]
+    assert rig.cycle(10) == []
+    review.update(status="completed", conclusion="success")
+    assert kinds(rig.cycle(15)) == ["retenido"]
+    assert rig.cycle(20) == []
+
+
+def test_held_with_changes_asked_is_not_told_and_keeps_being_asked() -> None:
+    rig = Rig()
+    rig.start()
+    held_pull(rig, "f" * 40)
+    rig.world.check("f" * 40, "ci", conclusion="success")
+    rig.world.check("f" * 40, "revision", conclusion="failure")
+    assert kinds(rig.cycle(5)) == ["pr-abierto"]
+    calls = len(rig.world.calls)
+    assert rig.cycle(10) == []
+    assert any("check-runs" in c for c in rig.world.calls[calls:])
+    # the fix brings a new head, green this time: now it is Pedro's turn
+    rig.world.pull(62, 3, closes=15, sha="g" * 40)
+    rig.world.check("g" * 40, "politica", conclusion="failure", title="Retenido: x")
+    green(rig.world, "g" * 40)
+    assert kinds(rig.cycle(15)) == ["retenido"]
+
+
+def test_held_with_ci_or_codeql_not_green_is_not_told() -> None:
+    rig = Rig()
+    rig.start()
+    held_pull(rig, "f" * 40)
+    rig.world.check("f" * 40, "revision", conclusion="success")
+    ci = rig.world.check("f" * 40, "ci", conclusion="failure")
+    codeql = rig.world.check("f" * 40, "CodeQL", status="in_progress")
+    assert kinds(rig.cycle(5)) == ["pr-abierto"]
+    ci.update(conclusion="success")
+    assert rig.cycle(10) == []
+    codeql.update(status="completed", conclusion="success")
+    assert kinds(rig.cycle(15)) == ["retenido"]
+
+
+def test_held_is_told_once_per_head_even_if_a_check_runs_again() -> None:
+    rig = Rig()
+    rig.start()
+    held_pull(rig, "f" * 40)
+    review, ci = green(rig.world, "f" * 40)
+    assert kinds(rig.cycle(5)) == ["pr-abierto", "retenido"]
+    ci.update(status="in_progress", conclusion=None)  # a rerun of ci on the same head
+    assert rig.cycle(10) == []
+    ci.update(status="completed", conclusion="success")
+    assert rig.cycle(15) == []
+
+
+def green(world, sha: str) -> tuple[dict, dict]:
+    """revision and ci concluded in green at `sha`."""
+    return (
+        world.check(sha, "revision", conclusion="success"),
+        world.check(sha, "ci", conclusion="success"),
+    )
 
 
 def test_closing_pull_ready_when_its_checks_end() -> None:

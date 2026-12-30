@@ -243,6 +243,26 @@ def test_director_usage_from_synthetic_transcripts(tmp_path: Path) -> None:
     assert found.usd() == pytest.approx((1 * 4 + 100 * 20 + 10 * 0.2 + 5 * 8) / 1e6)
 
 
+def test_subagents_add_tokens_to_the_director_session_not_sessions(tmp_path: Path) -> None:
+    project = Path("/tmp/proyecto-ficticio")
+    folder = usage.project_folder(tmp_path, project)
+    folder.mkdir(parents=True)
+    skill = {"type": "attachment", "content": "skill menairos-director:director"}
+    transcript(folder, "sesion", [skill, assistant("m1", "2026-12-30T10:00:00Z")])
+    children = folder / "sesion" / "subagents"
+    children.mkdir(parents=True)
+    transcript(children, "agent-a1", [assistant("s1", "2026-12-30T10:05:00Z", output=50)])
+    transcript(children, "agent-a2", [assistant("s2", "2026-12-30T10:06:00Z", output=30)])
+    (children / "agent-a2.meta.json").write_text("{}")
+    # a session that is not the director's: its subagents do not count either
+    transcript(folder, "otra", [assistant("m2", "2026-12-30T10:00:00Z")])
+    (folder / "otra" / "subagents").mkdir(parents=True)
+    transcript(folder / "otra" / "subagents", "agent-b", [assistant("s3", "2026-12-30T10:00:00Z")])
+    found = usage.director_usage(tmp_path, project, date(2026, 12, 29))
+    assert found.sessions == 1
+    assert found.tokens == {"claude-opus-5-5": [3, 180, 30, 0, 15]}
+
+
 def test_director_usage_with_no_folder_is_zero(tmp_path: Path) -> None:
     found = usage.director_usage(tmp_path, Path("/tmp/nada"), date(2026, 12, 29))
     assert found.sessions == 0 and found.readable

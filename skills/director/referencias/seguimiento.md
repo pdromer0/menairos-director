@@ -72,8 +72,8 @@ Cada línea es un JSON con estos campos:
 | `parada` | Compáralo con `menairos siguiente` y `gh run list`. Si relanzar te toca a ti, hazlo y anota una espera; si no, explícale a Pedro qué falta |
 | `espera-vencida` | En la `vez` 1, haz lo de `si_no` y pon un `para` nuevo. En la `vez` 2, avisa a Pedro, pon `estado: avisada` y no insistas |
 | `presupuesto` (80) | Push con las cifras (sesiones de Menairos y tuyas frente al límite) |
-| `presupuesto` (100) | Lo empezado termina y no se lanza nada nuevo: pon la pausa, avisa y pregunta (`preguntar.md` punto 5). Con la pausa, `fusion` y el cierre siguen, pero la revisión y la corrección de los PR abiertos esperan. Díselo |
-| `pausa-ilegible` | Push: `MENAIROS_PAUSA` tiene un valor que no es `1`, y Menairos no lanza nada |
+| `presupuesto` (100) | Lo empezado termina y no se lanza nada nuevo: pon la pausa (abajo), avisa y pregunta (`preguntar.md` punto 5) |
+| `pausa-ilegible` | Push: `MENAIROS_PAUSA` tiene un valor que no es `1`, y Menairos lo trata como pausa |
 | `sin-conexion`, `conexion-recuperada` | Nada que hacer: sigue armado. `gh-sin-sesion` va al móvil: Pedro tiene que entrar en `gh` |
 | `gasto-director` | Ponlo en el resumen: pasas del 25 % del gasto del hito |
 | `resumen-dia` | Un solo push con el `texto` |
@@ -84,8 +84,18 @@ La pausa, si toca ponerla:
 
 ```bash
 gh variable set MENAIROS_PAUSA --body 1
-gh workflow run repaso.yml
 ```
+
+Qué hace la pausa (manual de Menairos, «La pausa del modo automático»):
+
+- **Lo empezado termina:** `ci`, la revisión, `politica`, la fusión de un PR abierto con sus
+  correcciones y el cierre siguen.
+- **Solo esperan** las sesiones nuevas de `implementar`, la corrección que se debe tras responder
+  a un escalado y las recuperaciones (con ellas, la red de seguridad de la fusión).
+- **No es un freno de emergencia.** Para que no se fusione nada, Pedro desactiva los workflows o
+  suspende la App.
+
+Díselo a Pedro al ponerla.
 
 ## seguimiento.json
 

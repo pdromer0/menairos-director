@@ -114,7 +114,11 @@ def _counts(raw: dict[str, Any]) -> list[int] | None:
 
 
 def director_usage(home: Path, project: Path, since: date) -> Usage:
-    """The director's sessions in the project folder since `since`, and their tokens."""
+    """The director's sessions in the project folder since `since`, and their tokens.
+
+    A session counts if its transcript loaded the plugin. Its subagents and forks
+    (`<session>/subagents/agent-*.jsonl`) add their tokens to it, not sessions of their own.
+    """
     folder = project_folder(home, project)
     usage = Usage()
     start = datetime(since.year, since.month, since.day, tzinfo=UTC)
@@ -134,35 +138,56 @@ def director_usage(home: Path, project: Path, since: date) -> Usage:
             continue
         if PLUGIN_NAME not in text:
             continue
-        counted = False
-        for line in text.splitlines():
-            if '"usage"' not in line:
-                continue
+        counted = _add(usage, text, start, seen_messages)
+        for child in _subagents(folder / path.stem):
             try:
-                entry = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            message = entry.get("message") if isinstance(entry, dict) else None
-            if not isinstance(message, dict) or not isinstance(message.get("usage"), dict):
-                continue
-            when = _moment(entry.get("timestamp"))
-            if when is None or when < start:
-                continue
-            ident = message.get("id")
-            if isinstance(ident, str):
-                if ident in seen_messages:
-                    continue
-                seen_messages.add(ident)
-            counts = _counts(message["usage"])
-            if counts is None:
-                continue
-            model = str(message.get("model") or "desconocido")
-            total = usage.tokens.setdefault(model, [0, 0, 0, 0, 0])
-            for index, value in enumerate(counts):
-                total[index] += value
-            counted = True
+                counted = (
+                    _add(usage, child.read_text("utf-8", "replace"), start, seen_messages)
+                    or counted
+                )
+            except OSError:
+                unreadable += 1
         if counted:
             usage.sessions += 1
     if unreadable and not usage.sessions:
         usage.readable = False
     return usage
+
+
+def _subagents(session: Path) -> list[Path]:
+    try:
+        return sorted((session / "subagents").glob("agent-*.jsonl"))
+    except OSError:
+        return []
+
+
+def _add(usage: Usage, text: str, start: datetime, seen_messages: set[str]) -> bool:
+    """Adds the tokens of one transcript; True if it had any."""
+    counted = False
+    for line in text.splitlines():
+        if '"usage"' not in line:
+            continue
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        message = entry.get("message") if isinstance(entry, dict) else None
+        if not isinstance(message, dict) or not isinstance(message.get("usage"), dict):
+            continue
+        when = _moment(entry.get("timestamp"))
+        if when is None or when < start:
+            continue
+        ident = message.get("id")
+        if isinstance(ident, str):
+            if ident in seen_messages:
+                continue
+            seen_messages.add(ident)
+        counts = _counts(message["usage"])
+        if counts is None:
+            continue
+        model = str(message.get("model") or "desconocido")
+        total = usage.tokens.setdefault(model, [0, 0, 0, 0, 0])
+        for index, value in enumerate(counts):
+            total[index] += value
+        counted = True
+    return counted

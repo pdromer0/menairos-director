@@ -108,6 +108,38 @@ def test_an_outage_gives_one_line_after_30_minutes_and_does_not_invent_news(
     assert [line["novedad"] for line in again.lines()] == ["conexion-recuperada"]
 
 
+def test_an_outage_before_the_first_baseline_is_told_too(tmp_path: Path) -> None:
+    rig = Rig()
+    escalation(rig.world, 20, -60)  # waiting already, for the baseline
+    rig.world.fail_from = 0  # GitHub never answered: there is no state at all
+    loop = Loop(rig, tmp_path)
+    assert loop.runner.loop(300) == cli.EXIT_NEWS
+    assert [line["novedad"] for line in loop.lines()] == ["sin-conexion"]
+    assert 30 * 60 <= sum(loop.slept) < 60 * 60
+    assert store.load(tmp_path) is None  # still no baseline
+    # relaunched while still down: silent; then GitHub answers and the baseline comes
+    again = Loop(rig, tmp_path)
+    again.hooks.append(
+        lambda now: setattr(rig.world, "fail_from", None) if len(again.slept) == 8 else None
+    )
+    assert again.runner.loop(300) == cli.EXIT_NEWS
+    lines = again.lines()
+    assert [line["novedad"] for line in lines] == ["linea-base", "conexion-recuperada"]
+    assert lines[0]["escalados"] == [20]
+    assert not (tmp_path / store.OUTAGE_FILE).exists()
+
+
+def test_once_that_reaches_github_forgets_an_early_outage(tmp_path: Path) -> None:
+    rig = Rig()
+    store.save_outage(tmp_path, {"desde": "2026-12-30T08:00:00Z", "avisado": True, "tipo": "red"})
+    assert Loop(rig, tmp_path).runner.once() == cli.EXIT_NEWS
+    assert not (tmp_path / store.OUTAGE_FILE).exists()
+    loop = Loop(rig, tmp_path)
+    loop.hooks.append(lambda now: escalation(rig.world, 20, 10) if len(loop.slept) == 1 else None)
+    assert loop.runner.loop(300) == cli.EXIT_NEWS
+    assert [line["novedad"] for line in loop.lines()] == ["escalado"]
+
+
 def test_no_session_in_gh_goes_to_the_phone(tmp_path: Path) -> None:
     rig = Rig()
     store.save(tmp_path, rig.watcher.baseline()[0])
