@@ -15,8 +15,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from guardlib import messages as m  # noqa: E402
 from guardlib.analyze import analyze_script  # noqa: E402
 from guardlib.context import Context  # noqa: E402
-from guardlib.messages import Decision, deny  # noqa: E402
+from guardlib.messages import ALLOW, Decision, deny  # noqa: E402
 from guardlib.rules import edit_rule  # noqa: E402
+from guardlib.sheet import sheet_rule  # noqa: E402
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 SHELL_TOOLS = {"Bash", "Monitor"}
@@ -33,6 +34,7 @@ def build_context(event: dict, plugin_root: Path = PLUGIN_ROOT) -> Context:
         plugin_root=plugin_root,
         env=env,
         permission_mode=str(event.get("permission_mode") or "default"),
+        agent_type=str(event.get("agent_type") or ""),
     )
 
 
@@ -52,7 +54,7 @@ def decide(event: dict, ctx: Context | None = None) -> Decision | None:
             return None
         if not isinstance(command, str):
             return deny(m.INTERNAL_ERROR)
-        return analyze_script(command, ctx)
+        return sheet_rule(command, ctx) or analyze_script(command, ctx)
     if tool in EDIT_TOOLS:
         path = tool_input.get(EDIT_TOOLS[tool])
         if not isinstance(path, str) or not path:
@@ -67,17 +69,16 @@ def render(decision: Decision | None) -> str:
     if decision is None:
         return ""
     text = decision.text()
-    return json.dumps(
-        {
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": decision.kind,
-                "permissionDecisionReason": text,
-            },
-            "systemMessage": text,
-        },
-        ensure_ascii=False,
-    )
+    output: dict = {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": decision.kind,
+            "permissionDecisionReason": text,
+        }
+    }
+    if decision.kind != ALLOW:  # an allowed record of the sheet must leave no trace
+        output["systemMessage"] = text
+    return json.dumps(output, ensure_ascii=False)
 
 
 def main() -> int:
