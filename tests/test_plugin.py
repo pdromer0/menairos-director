@@ -103,7 +103,14 @@ def test_skill_is_short_and_indexes_its_references() -> None:
 
 def test_references_cite_only_existing_references() -> None:
     present = {path.name for path in REFERENCES.glob("*.md")}
-    own = {"acuerdo.md", "niveles.md", "decisiones.md", "siguiente.md", "hito-N.md"}
+    own = {
+        "acuerdo.md",
+        "niveles.md",
+        "decisiones.md",
+        "siguiente.md",
+        "hallazgos.md",
+        "hito-N.md",
+    }
     for path in REFERENCES.glob("*.md"):
         for name in re.findall(r"`([a-z-]+\.md)`", path.read_text()):
             assert name in present | own, (path.name, name)
@@ -142,3 +149,31 @@ def test_ci_actions_are_pinned_by_sha() -> None:
     for path in workflows:
         for ref in re.findall(r"uses:\s*(\S+)", path.read_text()):
             assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", ref), (path.name, ref)
+
+
+def test_tester_agent_cannot_read_files() -> None:
+    text = (REPO / "agents" / "probador.md").read_text()
+    fields = _frontmatter(text)
+    assert fields["name"] == "probador"
+    assert 50 < len(fields["description"]) <= 1024
+    tools = {tool.strip() for tool in fields["tools"].split(",")}
+    assert "Bash" in tools
+    assert not tools & {"Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Agent"}
+    for server in json.loads((REPO / ".mcp.json").read_text())["mcpServers"]:
+        assert f"mcp__plugin_menairos-director_{server}__*" in tools, server
+
+
+def test_browsers_are_pinned_and_local() -> None:
+    servers = json.loads((REPO / ".mcp.json").read_text())["mcpServers"]
+    assert set(servers) == {"ordenador", "movil"}
+    for name, server in servers.items():
+        args = server["args"]
+        assert server["command"] == "npx"
+        assert re.fullmatch(r"@playwright/mcp@\d+\.\d+\.\d+", args[1]), name
+        option = dict(zip(args, args[1:], strict=False))
+        assert option["--browser"] == "chromium"
+        assert option["--allowed-origins"] == "http://localhost:*;http://127.0.0.1:*"
+        assert option["--output-dir"].startswith("${HOME}/.local/share/menairos-director/")
+        assert "--headless" in args and "--isolated" in args
+    assert "--device" in servers["movil"]["args"]
+    assert "--viewport-size" in servers["ordenador"]["args"]

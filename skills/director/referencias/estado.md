@@ -24,6 +24,7 @@ correos, rutas de su máquina ni datos de terceros.
 | `decisiones.md` | Una entrada por decisión, la más reciente arriba |
 | `siguiente.md` | Un solo paso: el siguiente |
 | `seguimiento.json` | Hito, límite de sesiones y esperas, que lee el vigilante (`seguimiento.md`) |
+| `hallazgos.md` | Los hallazgos del probador, por hito (`probador.md`); se crea con el primero |
 
 Una entrada de `decisiones.md`:
 

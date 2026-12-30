@@ -10,6 +10,8 @@ su cuenta. Tú le dices cuándo y qué escribir, y dónde.
 | `/menairos:crear-spec` (`--siguiente` desde el 2.º hito, `--mvp RUTA` con una demo) | Tras el acuerdo, en la carpeta del proyecto |
 | `/menairos:validar-spec` | Con las ocho fases cerradas |
 
+Al especificar, la última tarea de cada hito es la «Prueba del director» (`probador.md`).
+
 Dentro de esas skills, donde dicen que decide Pedro, manda el nivel de especificación
 (`niveles.md`), y en la fase 4 el de stack:
 
