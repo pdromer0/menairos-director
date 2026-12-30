@@ -26,7 +26,7 @@ CATALOG: dict[str, tuple[bool, str]] = {
     "aviso-menairos-menor": (False, SUMMARY),
     "tareas-hechas": (True, SUMMARY),
     "cierre-listo": (True, NOW),
-    "hito-cerrado": (True, SUMMARY),
+    "hito-cerrado": (True, NOW),
     "pausa-puesta": (False, SUMMARY),
     "pausa-quitada": (False, SUMMARY),
     "pausa-ilegible": (True, NOW),

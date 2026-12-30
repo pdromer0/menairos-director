@@ -35,8 +35,9 @@ ajustes de Claude Code. Lo que no se puede analizar, tampoco pasa.
 El probador (`probador.md`) tiene además los suyos: no lee el proyecto ni su copia de pruebas, ni
 usa git.
 
-Por eso `/preparar-entorno`, `/implementar`, `/sincronizar` y `/cerrar-hito` van en otra sesión
-normal (`menairos.md`).
+Por eso `/preparar-entorno`, `/implementar`, `/sincronizar` y `/cerrar-hito N --aprobar` van en
+otra sesión normal (`menairos.md`, `cierre.md`), y lo que le toca a Pedro va con su orden completa
+(`ordenes-pedro.md`).
 
 ## Cuando deniega
 

@@ -597,9 +597,8 @@ class Watcher:
                     News("retenido", f"PR #{number} retenido por politica: falta tu aprobado", data)
                 )
             else:
-                news.append(
-                    News("cierre-listo", f"PR de cierre #{number} listo para tu aprobación", data)
-                )
+                text = f"PR de cierre #{number}: checks hechos, te toca el siguiente paso"
+                news.append(News("cierre-listo", text, data))
         for number in list(s["cabezas"]):
             if number not in open_numbers:
                 del s["cabezas"][number]

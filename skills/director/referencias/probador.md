@@ -83,7 +83,8 @@ con el mismo camino que un criterio que cambia (`menairos.md`, «Escalados»):
    - `critica: true` (con su `motivo_critica`) solo si es de seguridad;
    - **delante** de las pendientes, porque el orquestador coge la primera lista del YAML;
    - añadida al `depende_de` de la tarea «Prueba del director».
-2. `menairos spec validar`, commit, push y `gh pr create`. **Pedro fusiona.**
+2. `menairos spec validar`, commit, push y `gh pr create`. **Pedro fusiona**, con la orden que le
+   das (`ordenes-pedro.md`).
 3. `menairos spec publicar --seco` para enseñárselo, y `menairos spec publicar` con su OK (el
    diálogo te lo pide). Republicar a mitad de hito no pone la pausa.
 4. `gh workflow run orquestador.yml`.
@@ -111,10 +112,11 @@ Cada hito dirigido acaba en esta tarea. Se escribe al especificar (`arranque.md`
 - Cuando tras una fusión solo queda ella abierta, tú haces en ella la prueba de usuario y la de
   romper: `tareas-hechas` no llega hasta que Pedro la cierra. Las correcciones (los altos, y los
   medios en una sola tarea) entran como tareas nuevas, por el camino de arriba.
-- Ya limpia, dale a Pedro la orden para cerrarla, y el cierre arranca:
+- Ya limpia, dale a Pedro la orden para cerrarla, con su número y su repo (`ordenes-pedro.md`),
+  y el cierre arranca solo (`cierre.md`):
 
   ```
-  gh issue close N
+  gh issue close 116 -R pdromer0/proyecto
   ```
 
 ## `hallazgos.md`
@@ -131,4 +133,5 @@ Rondas: 1 (verificación hecha) · 2 (sin hacer)
 - **Estado:** abierto | en T-NN | corregido | descartado | lista de Pedro
 ```
 
-En el cierre, enséñale a Pedro la lista de los bajos y apunta los que elija.
+En el cierre, con el primer `cierre-listo` (`cierre.md`), enséñale a Pedro la lista de los bajos
+y apunta los que elija.

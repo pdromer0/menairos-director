@@ -268,6 +268,26 @@ WATCHER = [
 GH_DENIED = [
     ("gh pr merge 12", DENY, "fusionar"),
     ("gh pr merge 12 --squash --auto", DENY, "fusionar"),
+    # The orders the director hands Pedro (ordenes-pedro.md): with a ruleset and without.
+    (
+        "gh pr merge 12 -R dueno/repo --squash --admin --delete-branch "
+        "--match-head-commit 4f9c2a1b7e30d5c6a8b9f0e1d2c3b4a5f6e7d8c9",
+        DENY,
+        "fusionar",
+    ),
+    (
+        "gh pr merge 12 -R dueno/repo --squash --delete-branch "
+        "--match-head-commit 4f9c2a1b7e30d5c6a8b9f0e1d2c3b4a5f6e7d8c9",
+        DENY,
+        "fusionar",
+    ),
+    (
+        "bash -c 'gh pr merge 12 -R dueno/repo --squash --admin --delete-branch "
+        "--match-head-commit 4f9c2a1b7e30d5c6a8b9f0e1d2c3b4a5f6e7d8c9'",
+        DENY,
+        "fusionar",
+    ),
+    ("gh -R dueno/repo pr merge 12 --admin --squash", DENY, "fusionar"),
     ("gh pr review 12 --approve", DENY, "aprobar"),
     ("gh pr edit 12 --add-label aprobado-pedro", DENY, "etiquetas"),
     ("gh issue edit 7 --remove-label necesita-pedro", DENY, "etiquetas"),
