@@ -12,5 +12,6 @@
 - **Cómo arrancarlo:** ya está arrancado en http://127.0.0.1:8793/ (no hace falta nada más).
 - **Qué mirar:** los cuatro criterios, en móvil y en ordenador.
 - **Ya conocido o descartado:** nada.
-- **Capturas:** ~/.local/share/menairos-director/capturas/demo/prueba-usuario (ruta absoluta:
-  cambia ~ por tu carpeta personal).
+- **Capturas:** ~/.local/share/menairos-director/capturas/demo/AAAA-MM-DD-HHMM-usuario (ruta
+  absoluta: cambia ~ por tu carpeta personal y AAAA-MM-DD-HHMM por la fecha y la hora de ahora,
+  para que cada prueba tenga su carpeta).

@@ -23,7 +23,8 @@ nada.
 - **Desde que se publica la especificación del hito**, con `seguimiento.json` escrito. Antes no
   hay nada que vigilar.
 - **Al abrirte**, como dice `SKILL.md`: primero `--una-vez` en primer plano, para contar lo
-  ocurrido, y después el bucle en segundo plano.
+  ocurrido, y después el bucle en segundo plano. La primera vez, mira también el control remoto
+  («Avisos al móvil»).
 - **Cada vez que termina**, en el mismo turno en que lo atiendes. Es la regla que más importa:
   un vigilante sin relanzar es un proyecto sin vigilar.
 
@@ -62,8 +63,8 @@ Cada línea es un JSON con estos campos:
 | `escalado`, `recordatorio` | Lee la pregunta (`gh issue view N --comments`) y ayuda a Pedro como dice `menairos.md`, «Escalados». La respuesta es suya |
 | `retenido` | El PR espera `aprobado-pedro` (lo retiene `politica`). Dile qué PR es y por qué lo retiene |
 | `cierre-listo` | Propón `/menairos:cerrar-hito N` en otra sesión normal (`menairos.md`) |
-| `tarea-fusionada` | Marca como `cumplida` la espera que la esperaba y pon al día `siguiente.md` si cambia |
-| `tareas-hechas` | Menairos lanza solo el cierre: anota una espera del PR de cierre |
+| `tarea-fusionada` | Marca como `cumplida` la espera que la esperaba y pon al día `siguiente.md` si cambia. En el momento, la prueba rápida si la tarea tiene algo visible, y la de romper si es `critica` (`probador.md`). Si solo queda abierta la «Prueba del director», toca hacerla |
+| `tareas-hechas` | Salta cuando Pedro cierra la «Prueba del director», no antes. Menairos lanza solo el cierre: anota una espera del PR de cierre |
 | `hito-cerrado` | Hito nuevo, como dice `arranque.md` |
 | `orquestador-sin-recuperar` | Falló el orquestador y en 10 minutos no se relanzó ni escaló nada. Mira `gh run view ID --log-failed` y la issue. Si te toca, actúa; si no, va en el resumen. Sin push |
 | `repaso-fallido` (despierta) | Hay una sesión fallida que nadie recoge hasta el siguiente cron. Lanza `gh workflow run repaso.yml` **una vez** y anota una espera de 15 minutos con su `tarea`. Si vence otra vez, la `vez` 2 va al móvil |
@@ -178,6 +179,16 @@ activa.
 - **El resto**, en el resumen del día (`resumen_diario`, por defecto a las 21:00 en hora local).
   Si no pasó nada, no hay resumen.
 - **Si Pedro está delante del terminal**, `PushNotification` no lo manda: es lo esperado.
+
+**El control remoto, al armar el vigilante por primera vez en la sesión.** Claude Code
+(2.1.199 o posterior) solo pone esta variable mientras está conectado:
+
+```bash
+test -n "$CLAUDE_CODE_BRIDGE_SESSION_ID" && echo conectado || echo sin-control-remoto
+```
+
+Si no lo está, díselo a Pedro una vez, con el paso 2 de abajo: sin él, los avisos se quedan en
+el terminal. No lo repitas en cada aviso ni al relanzar.
 
 **Lo que tiene que hacer Pedro una vez** (también está en el README):
 

@@ -177,3 +177,12 @@ def test_browsers_are_pinned_and_local() -> None:
         assert "--headless" in args and "--isolated" in args
     assert "--device" in servers["movil"]["args"]
     assert "--viewport-size" in servers["ordenador"]["args"]
+
+
+def test_each_test_gets_a_new_screenshots_folder() -> None:
+    template = (REFERENCES / "probador.md").read_text()
+    demo = (REPO / "tests" / "fixtures" / "demo" / "encargo.md").read_text()
+    for text in (template, demo):
+        line = re.search(r"Capturas:\*{0,2} (\S+)", text)
+        assert line, "sin carpeta de capturas"
+        assert "AAAA-MM-DD-HHMM" in line[1], line[1]

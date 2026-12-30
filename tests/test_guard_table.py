@@ -151,6 +151,12 @@ MENAIROS = [
     ("menairos sincronizar --seco", ALLOW),
     ("menairos cierre 2 --seco", ALLOW),
     ("menairos spec publicar --seco", ALLOW),
+    ("menairos --help", ALLOW),
+    ("menairos spec --help", ALLOW),
+    ("menairos spec publicar --help", ALLOW),
+    ("menairos cierre -h", ALLOW),
+    ("menairos consumo dia --help", ALLOW),
+    ("uv run menairos spec aprobar --help", ALLOW),
     ("uv run menairos estado", ALLOW),
     ("python3 -m menairos spec estado", ALLOW),
     ("menairos spec publicar", ASK, "publicar"),
@@ -168,6 +174,12 @@ MENAIROS = [
     ("menairos inventado", DENY),
     ("menairos spec borrar", DENY),
     ("menairos $SUB", DENY),
+    # --help only counts when it is all that follows the subcommand.
+    ("menairos cierre 1 --aprobar --help", DENY, "cerrar el hito"),
+    ("menairos cierre 1 --help", DENY),
+    ("menairos spec aprobar x --help", ASK),
+    ("menairos --help cierre 1 --aprobar", DENY),
+    ("menairos $SUB --help", DENY),
 ]
 
 # Every command that /crear-spec and /validar-spec v3.2.1 run in the session.

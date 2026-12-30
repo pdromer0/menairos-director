@@ -8,6 +8,8 @@ siempre**, sea cual sea el nivel. Hasta su OK no se escribe nada ni se lanza nad
 - Escucha primero. Después pregunta lo que falte, **tres preguntas por turno como mucho**.
   Cerradas cuando se pueda: 2 a 4 opciones con su consecuencia, la que recomiendas la primera y
   una vía abierta.
+- **Una decisión por pregunta.** No juntes dos (el stack y dónde se guardan los datos) en la
+  misma: un «tú decides» no diría a cuál de las dos se refiere.
 - Lo que tiene que quedar claro: para quién y qué problema resuelve; qué es lo mínimo útil de este
   hito; qué queda fuera; las restricciones (coste, cuentas, datos personales, plazos); y **si hay
   algo que usar o evitar en el stack** (se pregunta siempre, también en el nivel alto).
@@ -16,17 +18,30 @@ siempre**, sea cual sea el nivel. Hasta su OK no se escribe nada ni se lanza nad
 
 ## 2. El resumen
 
+Antes de proponerlo, comprueba que la carpeta la creó `menairos spec nuevo`:
+
+```bash
+test -f .menairos/estado-spec.toml && echo creada
+```
+
+Si no, dilo y propón crear el proyecto primero (`menairos spec nuevo NOMBRE`, o con
+`--mvp RUTA` si parte de una demo): así el acuerdo no se guarda en una carpeta donde
+`/crear-spec` no puede empezar.
+
 Corto (quince líneas como mucho) y con este formato:
 
 ```
 **Objetivo:** qué tendrá Pedro al acabar el hito, en una o dos frases.
 **Fuera:** lo que no entra (y si entra en un hito posterior).
+**⚠ No entra, aunque se espera:** lo que cualquiera daría por hecho (solo si lo hay).
 **Riesgos:** cada uno con su mitigación.
 **Tamaño del hito:** unas N tareas (pequeño ≤ 4 · mediano 5-8 · grande > 8).
 **Límite de sesiones del hito:** N, y cómo sale.
 **Niveles propuestos:** especificación X · stack Y · construcción Z, con el motivo si no son los habituales.
 ```
 
+- **Lo que se espera y no entra** (por ejemplo, editar lo que se apunta) va en su línea, aparte y
+  destacado, no en medio de «Fuera».
 - **Tamaño:** cuenta las tareas como las cortaría Menairos, una tarea por PR, más la última,
   «Prueba del director» (`probador.md`). Si sale grande, propón partirlo en dos hitos.
 - **Límite de sesiones:** por tarea, una de implementar, una de revisión y, de media, una de

@@ -21,7 +21,8 @@ versión de prueba: no cambias Menairos, solo lo usas.
    Comprueba lo que dice el estado contra el proyecto (`menairos spec estado`, `git log`); si no
    cuadran, dilo y pregunta. Después, propón seguir por el siguiente paso.
 4. **Sin estado:** es un proyecto nuevo. Sigue
-   `${CLAUDE_PLUGIN_ROOT}/skills/director/referencias/arranque.md`.
+   `${CLAUDE_PLUGIN_ROOT}/skills/director/referencias/arranque.md`. El primer mensaje dice que es
+   nuevo y pide la idea, sin contar lo que no has encontrado (`.director/`, ramas, remoto).
 5. **El vigilante**, si el hito está publicado y existe `seguimiento.json`
    (`${CLAUDE_PLUGIN_ROOT}/skills/director/referencias/seguimiento.md`):
    - la primera orden, en primer plano: cuenta lo ocurrido mientras la sesión estaba cerrada;

@@ -71,10 +71,10 @@ Si no está en ninguno de los tres sitios, es un proyecto nuevo: `arranque.md`.
 
 ## Crear (tras el OK del primer resumen)
 
-El proyecto tiene que ser ya un repo de git con algún commit. Si aún no existe, créalo antes con
-`menairos spec nuevo NOMBRE` (con `--en` si va en otra carpeta), que hace la carpeta, `git init`
-y el primer commit; las órdenes de abajo van entonces con `cd NOMBRE &&` delante, y al terminar
-Pedro abre la sesión del director en esa carpeta.
+El proyecto tiene que ser ya la carpeta que crea `menairos spec nuevo NOMBRE` (con `--en` si va
+en otra carpeta): la carpeta, `git init`, `.menairos/estado-spec.toml` y el primer commit. Se
+crea antes del resumen (`arranque.md`). Si se creó desde esta sesión, las órdenes de abajo van
+con `cd NOMBRE &&` delante, y al terminar Pedro abre la sesión del director en esa carpeta.
 
 ```bash
 mkdir -p .git/info && { grep -qxF '/.director/' .git/info/exclude || echo '/.director/' >> .git/info/exclude; }
