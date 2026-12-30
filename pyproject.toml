@@ -16,7 +16,7 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["hooks"]
+pythonpath = ["hooks", "vigilante"]
 
 [tool.ruff]
 target-version = "py314"
