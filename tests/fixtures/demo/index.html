@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notas</title>
+  <style>
+    body { font-family: sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+    textarea { width: 100%; min-height: 5rem; }
+    li { margin: .5rem 0; }
+  </style>
+</head>
+<body>
+  <!-- Demo sintética para probar al probador. Fallos a propósito: las notas se pierden al
+       recargar (alto: pérdida de datos) y una errata en el título (bajo). -->
+  <h1>Mis notass</h1>
+  <form id="nueva">
+    <label for="texto">Nota nueva</label>
+    <textarea id="texto" required maxlength="500"></textarea>
+    <button type="submit">Guardar</button>
+  </form>
+  <ul id="lista"></ul>
+  <p id="vacia">Aún no hay notas.</p>
+  <script>
+    const notas = [];
+    const lista = document.getElementById("lista");
+    function pintar() {
+      lista.replaceChildren(...notas.map((texto, i) => {
+        const li = document.createElement("li");
+        li.textContent = texto + " ";
+        const borrar = document.createElement("button");
+        borrar.textContent = "Borrar";
+        borrar.onclick = () => { notas.splice(i, 1); pintar(); };
+        li.append(borrar);
+        return li;
+      }));
+      document.getElementById("vacia").hidden = notas.length > 0;
+    }
+    document.getElementById("nueva").onsubmit = (evento) => {
+      evento.preventDefault();
+      const campo = document.getElementById("texto");
+      notas.push(campo.value.trim());
+      campo.value = "";
+      pintar();
+    };
+    pintar();
+  </script>
+</body>
+</html>

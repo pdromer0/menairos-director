@@ -1,0 +1,38 @@
+{
+  "mcpServers": {
+    "ordenador": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.88",
+        "--browser",
+        "chromium",
+        "--headless",
+        "--isolated",
+        "--allowed-origins",
+        "http://localhost:*;http://127.0.0.1:*",
+        "--output-dir",
+        "${HOME}/.local/share/menairos-director/capturas",
+        "--viewport-size",
+        "1280x800"
+      ]
+    },
+    "movil": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.88",
+        "--browser",
+        "chromium",
+        "--headless",
+        "--isolated",
+        "--allowed-origins",
+        "http://localhost:*;http://127.0.0.1:*",
+        "--output-dir",
+        "${HOME}/.local/share/menairos-director/capturas",
+        "--device",
+        "Pixel 7"
+      ]
+    }
+  }
+}
