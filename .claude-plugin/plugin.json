@@ -1,0 +1,9 @@
+{
+  "name": "menairos-director",
+  "description": "Director de Menairos: conversa contigo, lanza Menairos y te informa, dentro de unos límites (versión de prueba)",
+  "version": "0.1.0",
+  "author": {
+    "name": "pdromer0"
+  },
+  "repository": "https://github.com/pdromer0/menairos-director"
+}

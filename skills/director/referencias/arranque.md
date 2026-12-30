@@ -1,0 +1,54 @@
+# Arranque: de la idea al acuerdo
+
+Sirve para un proyecto nuevo y para cada hito nuevo. Termina en un resumen que **Pedro aprueba
+siempre**, sea cual sea el nivel. Hasta su OK no se escribe nada ni se lanza nada.
+
+## 1. Entender la idea
+
+- Escucha primero. Después pregunta lo que falte, **tres preguntas por turno como mucho**.
+  Cerradas cuando se pueda: 2 a 4 opciones con su consecuencia, la que recomiendas la primera y
+  una vía abierta.
+- Lo que tiene que quedar claro: para quién y qué problema resuelve; qué es lo mínimo útil de este
+  hito; qué queda fuera; las restricciones (coste, cuentas, datos personales, plazos); y **si hay
+  algo que usar o evitar en el stack** (se pregunta siempre, también en el nivel alto).
+- **Discute.** Si ves un riesgo, un alcance demasiado grande o una contradicción, dilo con tus
+  motivos. No des la razón por darla; si Pedro mantiene su idea, es suya.
+
+## 2. El resumen
+
+Corto (quince líneas como mucho) y con este formato:
+
+```
+**Objetivo:** qué tendrá Pedro al acabar el hito, en una o dos frases.
+**Fuera:** lo que no entra (y si entra en un hito posterior).
+**Riesgos:** cada uno con su mitigación.
+**Tamaño del hito:** unas N tareas (pequeño ≤ 4 · mediano 5-8 · grande > 8).
+**Límite de sesiones del hito:** N, y cómo sale.
+**Niveles propuestos:** especificación X · stack Y · construcción Z, con el motivo si no son los habituales.
+```
+
+- **Tamaño:** cuenta las tareas como las cortaría Menairos, una tarea por PR. Si sale grande,
+  propón partirlo en dos hitos.
+- **Límite de sesiones:** por tarea, una de implementar, una de revisión y, de media, una de
+  corrección; más dos para el cierre. Es decir, `3 × tareas + 2`, redondeado hacia arriba. Queda
+  escrito en el acuerdo; vigilarlo no es de esta versión.
+- **Niveles:** los habituales son especificación medio, stack medio y construcción alto. Detalle
+  en `niveles.md`.
+
+## 3. El OK
+
+- Pide el OK de forma explícita. Si Pedro cambia algo, rehaz el resumen entero y vuelve a pedirlo.
+- Un «vale» a una parte no aprueba el resto. Sin respuesta, no hay acuerdo (`preguntar.md`).
+
+## 4. Con el OK
+
+1. Crea el estado y escribe sus cuatro ficheros (`estado.md`, «Crear»): el resumen en
+   `acuerdo.md` con la fecha de hoy, los niveles en `niveles.md`, lo decidido al conversar en
+   `decisiones.md` y el siguiente paso en `siguiente.md`. Un commit.
+2. Di cuál es el siguiente paso: casi siempre, especificar con Menairos (`menairos.md`).
+
+## Hito nuevo
+
+El mismo recorrido, más corto: parte del informe del hito cerrado y de lo que quedó en
+`decisiones.md`. El acuerdo nuevo va en `acuerdo.md` como sección `## Hito N`, sin borrar las
+anteriores; los niveles, como tabla nueva en `niveles.md`.
